@@ -7,6 +7,7 @@
     "dev:server": "node server/index.js",
     "dev:client": "vite",
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "interview:start": "powershell -ExecutionPolicy Bypass -File scripts/start-interview.ps1",
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server/index.js",

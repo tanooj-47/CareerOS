@@ -60,6 +60,7 @@ export default function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authUser, setAuthUser] = useState(null);
   const [ownerInitialized, setOwnerInitialized] = useState(true);
+  const [backendAvailable, setBackendAvailable] = useState(true);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -133,15 +134,23 @@ export default function App() {
 
   useEffect(() => {
     fetch('/api/auth/me')
-      .then((r) => r.json())
-      .then((data) => {
+      .then(async (r) => {
+        const ct = r.headers.get('content-type') || '';
+        if (!r.ok || !ct.includes('application/json')) {
+          setBackendAvailable(false);
+          return;
+        }
+        const data = await r.json();
+        setBackendAvailable(true);
         setOwnerInitialized(Boolean(data?.ownerInitialized));
         if (data?.authenticated && data?.user) {
           setAuthUser(data.user);
           refreshAllData();
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        setBackendAvailable(false);
+      })
       .finally(() => setAuthChecked(true));
   }, []);
 
@@ -622,6 +631,7 @@ export default function App() {
     return (
       <AuthGate
         ownerInitialized={ownerInitialized}
+        backendAvailable={backendAvailable}
         onAuthenticated={(user) => {
           setAuthUser(user);
           refreshAllData();

@@ -26,6 +26,11 @@ import {
   parseCustomJobDescription
 } from '../services/resumeTailoringService.js';
 import { isSafeUrl } from '../services/linkVerifier.js';
+import {
+  getStorageProvider,
+  buildScopedStorageKey,
+  verifyStorageOwnership
+} from '../services/storageService.js';
 
 function createDiskUploadMiddleware() {
   const storage = multer.diskStorage({
@@ -259,12 +264,31 @@ export function registerResumeRoutes(app, logActivity) {
         createdAt: new Date().toISOString()
       };
 
+      let storageKey = null;
+      let storageProvider = 'local';
+      if (storedAbsPath && fs.existsSync(storedAbsPath) && (process.env.ORBIT_STORAGE_PROVIDER || 'local').toLowerCase() === 's3') {
+        storageKey = buildScopedStorageKey({
+          userId: req.user?.id || 'usr_101',
+          category: 'originals',
+          filename
+        });
+        await getStorageProvider().putObject({
+          storageKey,
+          buffer: fs.readFileSync(storedAbsPath),
+          contentType: getMimeType(fileType)
+        });
+        storageProvider = 's3';
+        try { fs.unlinkSync(storedAbsPath); } catch {}
+      }
+
       const originalRecord = {
         id: resumeId,
         userId: db.profile?.id || 'usr_101',
         name: displayName || filename,
         filename,
         storagePath: storedRelPath,
+        storageKey,
+        storageProvider,
         fileType,
         fileSize,
         sha256,
@@ -517,7 +541,7 @@ export function registerResumeRoutes(app, logActivity) {
     });
   });
 
-  app.get('/api/resume/originals/:id/download', (req, res) => {
+  app.get('/api/resume/originals/:id/download', async (req, res) => {
     const db = loadDatabase();
     const orig = (db.originalResumes || []).find(r => r.id === req.params.id);
     if (!orig) return res.status(404).json({ error: 'Original resume not found' });
@@ -525,10 +549,18 @@ export function registerResumeRoutes(app, logActivity) {
     const { originalsDir } = getStoragePaths();
     try {
       const absPath = safeResolveStoragePath(originalsDir, orig.storagePath);
-      if (!absPath || !fs.existsSync(absPath)) {
-        return res.status(404).json({ error: 'Original file binary not found on disk.' });
+      if (absPath && fs.existsSync(absPath)) {
+        return res.download(absPath, sanitizeDownloadFilename(orig.filename));
       }
-      res.download(absPath, sanitizeDownloadFilename(orig.filename));
+      if (orig.storageKey && verifyStorageOwnership(orig.storageKey, req.user?.id || 'usr_101')) {
+        const buf = await getStorageProvider().getObject(orig.storageKey);
+        if (buf) {
+          res.setHeader('Content-Type', getMimeType(orig.fileType));
+          res.setHeader('Content-Disposition', `attachment; filename="${sanitizeDownloadFilename(orig.filename)}"`);
+          return res.send(buf);
+        }
+      }
+      return res.status(404).json({ error: 'Original file binary not found on storage.' });
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
@@ -1319,7 +1351,7 @@ export function registerResumeRoutes(app, logActivity) {
     res.json({ archive });
   });
 
-  app.get('/api/resume/archives/:archiveId/download', (req, res) => {
+  app.get('/api/resume/archives/:archiveId/download', async (req, res) => {
     const db = loadDatabase();
     const archive = (db.submittedResumeArchives || []).find(a => a.id === req.params.archiveId);
     if (!archive) return res.status(404).json({ error: 'Submitted resume archive not found.' });
@@ -1327,10 +1359,18 @@ export function registerResumeRoutes(app, logActivity) {
     const { archivesDir } = getStoragePaths();
     try {
       const absPath = safeResolveStoragePath(archivesDir, archive.immutableFilePath);
-      if (!absPath || !fs.existsSync(absPath)) {
-        return res.status(404).json({ error: 'Archived resume file missing from storage.' });
+      if (absPath && fs.existsSync(absPath)) {
+        return res.download(absPath, sanitizeDownloadFilename(archive.submittedFilename));
       }
-      res.download(absPath, sanitizeDownloadFilename(archive.submittedFilename));
+      if (archive.storageKey && verifyStorageOwnership(archive.storageKey, req.user?.id || 'usr_101')) {
+        const buf = await getStorageProvider().getObject(archive.storageKey);
+        if (buf) {
+          res.setHeader('Content-Type', getMimeType(archive.fileType || 'pdf'));
+          res.setHeader('Content-Disposition', `attachment; filename="${sanitizeDownloadFilename(archive.submittedFilename)}"`);
+          return res.send(buf);
+        }
+      }
+      return res.status(404).json({ error: 'Archived resume file missing from storage.' });
     } catch (e) {
       res.status(400).json({ error: e.message });
     }

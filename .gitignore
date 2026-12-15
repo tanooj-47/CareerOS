@@ -2,6 +2,7 @@
 node_modules/
 dist/
 .vite/
+.vercel/
 
 # Environment & Secrets
 .env
@@ -21,3 +22,5 @@ backups/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+.vercel
