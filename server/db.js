@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { authContextStorage } from './services/authContext.js';
+import { hydrateDatabaseFromPostgres, schedulePostgresSync } from './db/postgresSync.js';
+import { isPostgresConfigured } from './db/postgresPool.js';
 import { REGISTERED_SOURCES_CONFIG } from './services/jobSources/SourceRegistry.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -264,6 +266,17 @@ export function loadRawDatabase() {
   return dbState;
 }
 
+export async function initDatabaseFromPostgres() {
+  if (!isPostgresConfigured() || process.env.NODE_ENV === 'test') return false;
+  const hydrated = await hydrateDatabaseFromPostgres(getInitialSeedData());
+  if (hydrated) {
+    dbState = hydrated;
+    loadedPath = getDbFilePath();
+    return true;
+  }
+  return false;
+}
+
 export function saveRawDatabase(data) {
   const targetFile = getDbFilePath();
   dbState = data;
@@ -281,6 +294,7 @@ export function saveRawDatabase(data) {
       throw err;
     }
   }
+  schedulePostgresSync(dbState);
 }
 
 export function loadDatabase() {

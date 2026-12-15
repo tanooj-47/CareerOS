@@ -33,10 +33,20 @@ export function extractSessionToken(req) {
   return { token: null, viaCookie: false };
 }
 
-export function setSessionCookies(res, { token, csrfToken, expiresAt }) {
+function getCookiePolicyFlags() {
   const isProd = process.env.NODE_ENV === 'production';
+  const crossOrigin =
+    process.env.ORBIT_CROSS_ORIGIN_COOKIES === 'true' ||
+    (isProd && Boolean((process.env.CORS_ORIGINS || '').trim()));
+  const sameSite = crossOrigin ? 'None' : 'Lax';
+  const secure = isProd || crossOrigin ? '; Secure' : '';
+  return { sameSite, secure };
+}
+
+export function setSessionCookies(res, { token, csrfToken, expiresAt }) {
+  const { sameSite, secure } = getCookiePolicyFlags();
   const maxAgeSec = Math.max(60, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
-  const common = `Path=/; Max-Age=${maxAgeSec}; SameSite=Lax${isProd ? '; Secure' : ''}`;
+  const common = `Path=/; Max-Age=${maxAgeSec}; SameSite=${sameSite}${secure}`;
   res.setHeader('Set-Cookie', [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; ${common}`,
     `${CSRF_COOKIE_NAME}=${encodeURIComponent(csrfToken)}; ${common}`
@@ -44,8 +54,8 @@ export function setSessionCookies(res, { token, csrfToken, expiresAt }) {
 }
 
 export function clearSessionCookies(res) {
-  const isProd = process.env.NODE_ENV === 'production';
-  const common = `Path=/; Max-Age=0; SameSite=Lax${isProd ? '; Secure' : ''}`;
+  const { sameSite, secure } = getCookiePolicyFlags();
+  const common = `Path=/; Max-Age=0; SameSite=${sameSite}${secure}`;
   res.setHeader('Set-Cookie', [
     `${SESSION_COOKIE_NAME}=; HttpOnly; ${common}`,
     `${CSRF_COOKIE_NAME}=; ${common}`

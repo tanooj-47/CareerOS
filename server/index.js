@@ -3,7 +3,9 @@ import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { loadDatabase, saveDatabase } from './db.js';
+import { loadDatabase, saveDatabase, initDatabaseFromPostgres } from './db.js';
+import { flushPostgresSync } from './db/postgresSync.js';
+import { closePgPool } from './db/postgresPool.js';
 
 // Load local .env into process.env (skipped in test mode so tests remain isolated)
 if (process.env.NODE_ENV !== 'test') {
@@ -1496,16 +1498,22 @@ export function validateProductionStartupConfig() {
 
 if (isDirectRun && process.env.NODE_ENV !== 'test') {
   validateProductionStartupConfig();
-  const httpServer = app.listen(PORT, () => {
-    console.log(`[Orbit Backend] Running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
+  await initDatabaseFromPostgres().catch((err) => {
+    console.error('[CareerOS PG Hydration Error]', err.message);
+    if (process.env.NODE_ENV === 'production') throw err;
+  });
+  const httpServer = app.listen(PORT, '0.0.0.0', () => {
+    console.log(`[CareerOS Backend] Running on 0.0.0.0:${PORT} (${process.env.NODE_ENV || 'development'})`);
     if (process.env.ORBIT_ENABLE_SCHEDULER !== 'false') {
       syncScheduler.start({ initialDelayMs: 20000, tickIntervalMs: 5 * 60 * 1000 });
     }
   });
 
-  const gracefulShutdown = (signal) => {
-    console.log(`[Orbit Backend] Received ${signal}, shutting down gracefully...`);
+  const gracefulShutdown = async (signal) => {
+    console.log(`[CareerOS Backend] Received ${signal}, shutting down gracefully...`);
     syncScheduler.stop();
+    await flushPostgresSync().catch(() => {});
+    await closePgPool().catch(() => {});
     httpServer.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 5000).unref();
   };
