@@ -1,0 +1,23 @@
+# Dependencies & Build
+node_modules/
+dist/
+.vite/
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+
+# Persistent User Database & Uploaded Files
+data/database.json
+data/database.json.*
+data/test_database.json*
+server/uploads/
+server/uploads_test/
+backups/
+
+# Logs & OS Artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

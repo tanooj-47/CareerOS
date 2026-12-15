@@ -1,0 +1,38 @@
+{
+  "name": "orbit-career-platform",
+  "version": "1.0.0",
+  "description": "Orbit - Personal Career Intelligence Command Center Inspired by Astra",
+  "type": "module",
+  "scripts": {
+    "dev:server": "node server/index.js",
+    "dev:client": "vite",
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server/index.js",
+    "migrate:pg": "node -e \"import('./server/db/migrateJsonToPostgres.js').then(m => m.migrateJsonToPostgres()).then(r => { console.log(JSON.stringify(r, null, 2)); process.exit(r.reconciled ? 0 : 1); })\"",
+    "test": "node tests/run_tests.js && node tests/job_discovery_tests.js && node tests/e2e_workflow_test.js && node tests/resume_intelligence_tests.js && node tests/prep_learning_tests.js && node tests/learning_experience_tests.js && node tests/daily_challenge_and_discovery_tests.js && node tests/phase2_internship_and_judge_tests.js && node tests/judge0_mock_contract_tests.js && node tests/resume_and_deadline_tests.js && node tests/resume_structural_overhaul_tests.js && node tests/phase2_db_and_storage_tests.js && node tests/phase3_auth_isolation_tests.js"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "cors": "^2.8.5",
+    "docx": "^9.16.1",
+    "express": "^4.21.2",
+    "lucide-react": "^0.460.0",
+    "mammoth": "^1.13.0",
+    "multer": "^1.4.5-lts.1",
+    "pdf-parse": "^2.4.5",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "vite": "^5.4.11"
+  }
+}

@@ -1,0 +1,4 @@
+{$ORBIT_DOMAIN:localhost} {
+  encode gzip
+  reverse_proxy orbit:5000
+}

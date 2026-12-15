@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: orbit-career-platform
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: orbit-persistent-data
+      mountPath: /var/data/orbit
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5000"
+      - key: ORBIT_DB_FILE
+        value: /var/data/orbit/database.json
+      - key: ORBIT_UPLOADS_DIR
+        value: /var/data/orbit/uploads
+      - key: ORBIT_ENABLE_SCHEDULER
+        value: "true"
+      - key: ORBIT_ENABLE_LOCAL_COMPILER
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: JUDGE0_URL
+        sync: false
+      - key: JUDGE0_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
