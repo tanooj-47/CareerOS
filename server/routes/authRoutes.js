@@ -89,6 +89,13 @@ router.post('/demo', loginLimiter, async (req, res) => {
 
 router.post('/setup-owner', loginLimiter, async (req, res) => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      const configuredSecret = (process.env.ORBIT_OWNER_SETUP_SECRET || '').trim();
+      const providedSecret = String(req.body?.setupSecret || req.headers['x-owner-setup-secret'] || '').trim();
+      if (!configuredSecret || providedSecret !== configuredSecret) {
+        return res.status(403).json({ error: 'Owner setup requires a valid ORBIT_OWNER_SETUP_SECRET in production.' });
+      }
+    }
     const { email, password, displayName } = req.body || {};
     const result = await setupOwnerAccount({ email, password, displayName });
     setSessionCookies(res, result);

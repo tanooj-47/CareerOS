@@ -75,7 +75,9 @@ const allowedOrigins = (process.env.CORS_ORIGINS || '')
   .filter(Boolean);
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    if (process.env.NODE_ENV !== 'production' && allowedOrigins.length === 0) {
       return callback(null, true);
     }
     return callback(new Error('Origin not permitted by CORS policy'));
@@ -120,6 +122,9 @@ app.use('/api', (req, res, next) => {
       p.startsWith('/sources/'));
   if (p.startsWith('/auth') || isPublicRead) {
     return next();
+  }
+  if (p === '/opportunities/sync' && req.user?.isDemo) {
+    return res.status(403).json({ error: 'Demo accounts cannot trigger global catalog synchronization.' });
   }
   return requireAuth(req, res, () => requireCsrf(req, res, next));
 });
@@ -1482,7 +1487,15 @@ const isDirectRun = process.argv[1] && (
   process.argv[1].endsWith('server/index.js')
 );
 
+export function validateProductionStartupConfig() {
+  if (process.env.NODE_ENV === 'production' && process.env.ORBIT_ALLOW_JSON_IN_PROD !== 'true' && !isPostgresConfigured()) {
+    throw new Error('Production startup blocked: DATABASE_URL is required (PostgreSQL).');
+  }
+  return true;
+}
+
 if (isDirectRun && process.env.NODE_ENV !== 'test') {
+  validateProductionStartupConfig();
   const httpServer = app.listen(PORT, () => {
     console.log(`[Orbit Backend] Running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
     if (process.env.ORBIT_ENABLE_SCHEDULER !== 'false') {

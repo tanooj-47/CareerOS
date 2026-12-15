@@ -184,7 +184,7 @@ function ensureUserWorkspace(rawDb, userId) {
       csExerciseAttempts: [],
       sdExerciseSubmissions: [],
       dailyChallengeHistory: [],
-      codeDrafts: {},
+      codeDrafts: [],
       applicationIntents: [],
       activityLog: [],
       bookmarkedIds: []

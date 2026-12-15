@@ -4,6 +4,7 @@ import path from 'path';
 
 process.env.NODE_ENV = 'production';
 process.env.ORBIT_ENABLE_SCHEDULER = 'false';
+process.env.ORBIT_ALLOW_JSON_IN_PROD = 'true';
 
 const tmpDb = path.resolve(process.cwd(), 'data', `test_phase5_staging_${Date.now()}.json`);
 const tmpUploads = path.resolve(process.cwd(), 'server', `uploads_test_phase5_${Date.now()}`);

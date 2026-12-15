@@ -63,7 +63,7 @@ export function getJudgeCapabilities() {
       provider: compiledProvider,
       isolated: Boolean(judge0Url),
       note: judge0Url
-        ? `Connected to Judge0 at ${judge0Url}`
+        ? 'Connected to isolated Judge0 execution service'
         : localCompilerEnabled
           ? 'Using isolated local OS subprocess compiler (temp dir, stripped env, timeout)'
           : 'Set JUDGE0_URL (e.g. http://localhost:2358) or ORBIT_ENABLE_LOCAL_COMPILER=true to enable C++17/C++20 execution.'
@@ -73,7 +73,7 @@ export function getJudgeCapabilities() {
       provider: compiledProvider,
       isolated: Boolean(judge0Url),
       note: judge0Url
-        ? `Connected to Judge0 at ${judge0Url}`
+        ? 'Connected to isolated Judge0 execution service'
         : localCompilerEnabled
           ? 'Using isolated local OS subprocess compiler (temp dir, stripped env, timeout)'
           : 'Set JUDGE0_URL environment variable (e.g. http://localhost:2358) to enable isolated C++/Python/Java execution.'

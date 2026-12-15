@@ -69,7 +69,7 @@ export function createEmptyUserWorkspace({ userId, displayName, email }) {
     csExerciseAttempts: [],
     sdExerciseSubmissions: [],
     dailyChallengeHistory: [],
-    codeDrafts: {},
+    codeDrafts: [],
     applicationIntents: [],
     activityLog: [],
     bookmarkedIds: []
@@ -199,7 +199,7 @@ export function createSyntheticDemoWorkspace() {
     csExerciseAttempts: [],
     sdExerciseSubmissions: [],
     dailyChallengeHistory: [],
-    codeDrafts: {},
+    codeDrafts: [],
     applicationIntents: [],
     activityLog: [{ id: 'act_demo_1', type: 'DEMO_INIT', message: 'Demo workspace initialized with synthetic records', timestamp: now }],
     bookmarkedIds: []
