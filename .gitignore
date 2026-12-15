@@ -5,8 +5,8 @@ dist/
 
 # Environment & Secrets
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 
 # Persistent User Database & Uploaded Files
 data/database.json
