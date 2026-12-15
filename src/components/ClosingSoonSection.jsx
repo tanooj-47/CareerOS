@@ -131,7 +131,7 @@ export default function ClosingSoonSection({
             <span>No indexed opportunities match this approaching deadline window right now.</span>
           </div>
           <p className="text-[11px] text-gray-500">
-            Many employer ATS boards do not publish explicit closing dates. Orbit never invents deadlines.
+            Many employer ATS boards do not publish explicit closing dates. CareerOS never invents deadlines.
           </p>
         </div>
       ) : (

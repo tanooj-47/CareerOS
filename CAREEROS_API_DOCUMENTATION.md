@@ -1,4 +1,4 @@
-# ORBIT — API DOCUMENTATION
+# CAREEROS — API DOCUMENTATION
 
 All user-private `/api/*` endpoints require a valid `orbit_session` cookie (plus `X-CSRF-Token` on `POST`, `PUT`, `PATCH`, `DELETE`) or `Authorization: Bearer <token>`.
 

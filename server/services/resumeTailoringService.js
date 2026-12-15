@@ -398,7 +398,7 @@ export function analyzeResumeAgainstJob(editorContent = {}, opportunity = {}, pr
       category: 'Verified Profile Skills',
       priority: 'high',
       title: `Add profile-verified skills missing from resume: ${profileSupportedGaps.join(', ')}`,
-      reason: `These required skills appear in your verified Orbit Candidate Profile (${profile?.institution || 'Profile'}) and match this job. Add only those you are confident discussing in interviews.`,
+      reason: `These required skills appear in your verified CareerOS Candidate Profile (${profile?.institution || 'Profile'}) and match this job. Add only those you are confident discussing in interviews.`,
       beforeExample: `Current skills count: ${flatResumeSkills.length}`,
       afterSuggestion: `Include verified profile skills: ${profileSupportedGaps.join(', ')}`,
       canAutoApply: true,
@@ -455,7 +455,7 @@ export function analyzeResumeAgainstJob(editorContent = {}, opportunity = {}, pr
       category: 'Unverified Skill Gaps',
       priority: 'low',
       title: `Unverified employer skills not found in resume or profile: ${unverifiedSkillGaps.slice(0, 6).join(', ')}`,
-      reason: 'Orbit will never fabricate missing skills. Learn or build experience with these technologies rather than adding unverified keywords.',
+      reason: 'CareerOS will never fabricate missing skills. Learn or build experience with these technologies rather than adding unverified keywords.',
       canAutoApply: false
     });
   }
@@ -510,8 +510,8 @@ export function analyzeResumeAgainstJob(editorContent = {}, opportunity = {}, pr
 
   return {
     tailoredScore,
-    scoreLabel: "Orbit Estimated ATS Compatibility Score",
-    assessmentDisclaimer: "Orbit's estimated job-specific ATS compatibility score (not an actual employer ATS score). Credits demonstrated evidence and does not alter mandatory employer eligibility criteria.",
+    scoreLabel: "CareerOS Estimated ATS Compatibility Score",
+    assessmentDisclaimer: "CareerOS's estimated job-specific ATS compatibility score (not an actual employer ATS score). Credits demonstrated evidence and does not alter mandatory employer eligibility criteria.",
     scoreBreakdown,
     requirementEvidenceMap,
     keywordCoveragePct,

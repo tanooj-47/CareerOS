@@ -1,4 +1,4 @@
-# ORBIT — DEPLOYMENT GUIDE
+# CAREEROS — DEPLOYMENT GUIDE
 
 ## 1. Local Development Setup
 

@@ -162,7 +162,7 @@ function ensureUserWorkspace(rawDb, userId) {
   rawDb.userWorkspaces = rawDb.userWorkspaces && typeof rawDb.userWorkspaces === 'object' ? rawDb.userWorkspaces : {};
   if (!rawDb.userWorkspaces[userId]) {
     rawDb.userWorkspaces[userId] = {
-      profile: { id: userId, name: 'Orbit Candidate', email: '', skills: [], targetRoles: [], preferences: {} },
+      profile: { id: userId, name: 'CareerOS Candidate', email: '', skills: [], targetRoles: [], preferences: {} },
       applications: [],
       originalResumes: [],
       resumeAnalyses: [],

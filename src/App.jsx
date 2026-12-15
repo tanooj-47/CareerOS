@@ -613,7 +613,7 @@ export default function App() {
   if (!authChecked) {
     return (
       <div className="min-h-screen bg-[#07090f] text-gray-300 flex items-center justify-center text-xs">
-        Verifying Orbit session...
+        Verifying CareerOS session...
       </div>
     );
   }
@@ -666,7 +666,7 @@ export default function App() {
         <Header
           globalSearch={globalSearch}
           setGlobalSearch={setGlobalSearch}
-          activeTabTitle={tabTitles[activeTab] || 'Orbit'}
+          activeTabTitle={tabTitles[activeTab] || 'CareerOS'}
           currentSpace={currentSpace}
           darkMode={darkMode}
           setDarkMode={setDarkMode}

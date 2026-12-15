@@ -973,7 +973,7 @@ export function buildOrGetAppliedJobWorkspace(db, applicationId, {
       estimatedMinutes: 15,
       topic: 'Submitted Resume Snapshot: Not Recorded',
       relevantRequirement: 'Strict anti-fabrication resume guard',
-      prompt: `No frozen submitted resume snapshot is linked to this ${company} application yet (status: "Not recorded"). Orbit will never fabricate project bullets without an actual archived resume snapshot. Confirm your tailored resume version under Applications / Resume Studio to unlock project-specific claim & stack audits; meanwhile, rehearse your flagship architecture project covering DB schema, debugging proof, security, and 50x scaling trade-offs.`,
+      prompt: `No frozen submitted resume snapshot is linked to this ${company} application yet (status: "Not recorded"). CareerOS will never fabricate project bullets without an actual archived resume snapshot. Confirm your tailored resume version under Applications / Resume Studio to unlock project-specific claim & stack audits; meanwhile, rehearse your flagship architecture project covering DB schema, debugging proof, security, and 50x scaling trade-offs.`,
       whyAsked: 'Guarantees interview prep strictly reflects verified submitted claims rather than guessed projects.',
       hints: ['Attach/archive your submitted tailored resume under Resume Studio or Applications.'],
       expectedConcepts: ['architecture', 'database', 'api', 'security', 'testing', 'trade-off'],

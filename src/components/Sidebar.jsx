@@ -53,15 +53,13 @@ export default function Sidebar({ currentSpace, setCurrentSpace, activeTab, setA
         {/* Brand Header */}
         <div className="p-4 border-b border-[#1f2430] flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-emerald to-emerald-400 flex items-center justify-center font-bold text-black shadow-md shadow-emerald-500/20">
-              <Layers className="w-4 h-4 text-black" />
-            </div>
+            <img src="/career-os-symbol.svg" alt="CareerOS" className="w-8 h-8 rounded-lg shadow-md shadow-cyan-500/15" />
             <div>
               <div className="font-semibold text-sm tracking-tight text-white flex items-center gap-1.5">
-                <span>ORBIT</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded font-mono bg-brand-emerald/10 text-brand-emerald border border-brand-emerald/20">PRO</span>
+                <span>Career<span className="bg-gradient-to-r from-[#22D3EE] to-[#8B5CF6] bg-clip-text text-transparent">OS</span></span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded font-mono bg-[#2563EB]/15 text-[#22D3EE] border border-[#22D3EE]/30">AI</span>
               </div>
-              <p className="text-[11px] text-gray-400">Career Command Center</p>
+              <p className="text-[11px] text-gray-400">Career Intelligence OS</p>
             </div>
           </div>
           {onCloseMobile && (

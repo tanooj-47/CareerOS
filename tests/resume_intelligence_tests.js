@@ -253,7 +253,7 @@ async function runSuite() {
       assert(data.resume.parsedContent.extractedSignals.cgpa === '7.86', `Expected CGPA 7.86, got ${data.resume.parsedContent.extractedSignals.cgpa}`);
       assert(data.resume.skillsExtracted.includes('C++') && data.resume.skillsExtracted.includes('Python'), 'Failed to extract C++/Python from PDF');
       assert(data.analysis?.scoreBreakdown?.length === 8, 'Expected 8-dimension ATS breakdown');
-      assert(data.analysis?.disclaimer?.includes("Orbit's estimated ATS compatibility assessment"), 'Missing ATS estimate disclaimer');
+      assert(data.analysis?.disclaimer?.includes("CareerOS's estimated ATS compatibility assessment"), 'Missing ATS estimate disclaimer');
 
       origPdfId = data.resume.id;
       origPdfSha = data.resume.sha256;

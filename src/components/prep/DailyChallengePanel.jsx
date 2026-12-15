@@ -328,14 +328,14 @@ export default function DailyChallengePanel({ showToast, onRefreshAnalytics }) {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25"
-                          title="Opens external platform in a new tab. Run & Submit inside Orbit use Judge0."
+                          title="Opens external platform in a new tab. Run & Submit inside CareerOS use Judge0."
                         >
                           Open Original Problem <ExternalLink className="w-3 h-3" />
                         </a>
                       ) : (
                         <span className="text-slate-400">Original problem link unavailable</span>
                       )}
-                      <span className="text-slate-500">(External link opens original site; Run &amp; Submit here use Orbit Judge0)</span>
+                      <span className="text-slate-500">(External link opens original site; Run &amp; Submit here use CareerOS Judge0)</span>
                     </div>
                   );
                 })()}

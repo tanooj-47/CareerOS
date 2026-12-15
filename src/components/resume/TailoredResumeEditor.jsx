@@ -256,7 +256,7 @@ export default function TailoredResumeEditor({
         <div className="p-3.5 rounded-xl bg-[#111420] border border-[#1f2430] flex items-center justify-between">
           <div>
             <div className="text-[11px] text-gray-400 uppercase font-semibold">Job-Specific ATS Score</div>
-            <div className="text-[10px] text-gray-500 mt-0.5">Orbit estimate based on latest saved copy</div>
+            <div className="text-[10px] text-gray-500 mt-0.5">CareerOS estimate based on latest saved copy</div>
           </div>
           <div className="text-2xl font-bold font-mono text-brand-emerald">{tailoredResume.tailoredScore ?? 0}/100</div>
         </div>
@@ -714,12 +714,12 @@ export default function TailoredResumeEditor({
 
           {subTab === 'analysis' && (
             <div className="space-y-4">
-              {/* Orbit Estimated ATS Compatibility Score Comparison (8 Dimensions) */}
+              {/* CareerOS Estimated ATS Compatibility Score Comparison (8 Dimensions) */}
               <div className="p-4 rounded-xl bg-[#111420] border border-[#1f2430] space-y-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-bold text-white uppercase tracking-wider text-[11px]">
-                      {jobAnalysis.scoreLabel || 'Orbit Estimated ATS Compatibility Score'}
+                      {jobAnalysis.scoreLabel || 'CareerOS Estimated ATS Compatibility Score'}
                     </h3>
                     <p className="text-[10px] text-gray-400 mt-0.5">
                       {jobAnalysis.assessmentDisclaimer || 'Estimated compatibility based on demonstrated evidence (not an actual employer ATS score).'}
@@ -819,7 +819,7 @@ export default function TailoredResumeEditor({
                 {(jobAnalysis.unverifiedSkillGaps || []).length > 0 && (
                   <div className="p-2.5 rounded-lg bg-rose-950/20 border border-rose-800/30 text-[11px] text-rose-200 flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                    <span>Unverified gaps (absent from both resume &amp; Orbit profile): <strong className="font-mono">{jobAnalysis.unverifiedSkillGaps.join(', ')}</strong>. Orbit never invents skills.</span>
+                    <span>Unverified gaps (absent from both resume &amp; CareerOS profile): <strong className="font-mono">{jobAnalysis.unverifiedSkillGaps.join(', ')}</strong>. CareerOS never invents skills.</span>
                   </div>
                 )}
               </div>
@@ -1013,7 +1013,7 @@ export default function TailoredResumeEditor({
               <span>Confirm Submitted Application</span>
             </h3>
             <p className="text-gray-300 leading-relaxed">
-              This confirms you actually submitted your application on <strong className="text-white">{tailoredResume.company}</strong>&apos;s portal. Orbit will freeze an immutable snapshot of <strong className="text-brand-emerald font-mono">{tailoredResume.filename} (v{tailoredResume.currentVersion || 1})</strong>, mark the application <strong className="text-white">Applied</strong>, and move this working copy to <strong className="text-white">Applied Jobs</strong>. Your original resume remains untouched in Resume Library.
+              This confirms you actually submitted your application on <strong className="text-white">{tailoredResume.company}</strong>&apos;s portal. CareerOS will freeze an immutable snapshot of <strong className="text-brand-emerald font-mono">{tailoredResume.filename} (v{tailoredResume.currentVersion || 1})</strong>, mark the application <strong className="text-white">Applied</strong>, and move this working copy to <strong className="text-white">Applied Jobs</strong>. Your original resume remains untouched in Resume Library.
             </p>
             <div>
               <label className="text-gray-400 block mb-1">Application Submission Date</label>

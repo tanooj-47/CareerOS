@@ -169,7 +169,7 @@ export default function DetailDrawer({
           </div>
 
           <div className="p-3 rounded-lg bg-[#141824] border border-[#1f2430]">
-            <span className="text-[11px] text-gray-400 block font-medium">Orbit Discovered</span>
+            <span className="text-[11px] text-gray-400 block font-medium">CareerOS Discovered</span>
             <span className="text-xs font-semibold text-gray-300 mt-0.5 block font-mono">
               {item.firstDiscovered ? item.firstDiscovered.split('T')[0] : 'Initial catalog'}
             </span>

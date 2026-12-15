@@ -207,8 +207,8 @@ export function registerResumeRoutes(app, logActivity) {
       const parsedContent = parseResumeStructured(extractedText, { pageCount });
       const atsAnalysis = parsingStatus === 'FAILED'
         ? {
-            assessmentLabel: "Orbit Estimated ATS Compatibility Assessment",
-            disclaimer: "This score is Orbit's estimated ATS compatibility assessment. Document could not be parsed reliably.",
+            assessmentLabel: "CareerOS Estimated ATS Compatibility Assessment",
+            disclaimer: "This score is CareerOS's estimated ATS compatibility assessment. Document could not be parsed reliably.",
             targetRole,
             atsScore: 0,
             scoreBreakdown: [],

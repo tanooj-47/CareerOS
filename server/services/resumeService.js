@@ -853,8 +853,8 @@ export function evaluateGeneralAts(parsedOrEditorContent = {}, targetRole = "Sof
   }
 
   return {
-    assessmentLabel: "Orbit Estimated ATS Compatibility Assessment",
-    disclaimer: "This score is Orbit's estimated ATS compatibility assessment based on structure, formatting, and keyword overlap. Proprietary employer ATS algorithms vary.",
+    assessmentLabel: "CareerOS Estimated ATS Compatibility Assessment",
+    disclaimer: "This score is CareerOS's estimated ATS compatibility assessment based on structure, formatting, and keyword overlap. Proprietary employer ATS algorithms vary.",
     targetRole,
     atsScore,
     scoreBreakdown,

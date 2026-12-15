@@ -72,7 +72,7 @@ try {
     const tr = data.tailoredResume;
     assert(tr?.id);
     tailoredCustomId = tr.id;
-    assert.strictEqual(tr.jobAnalysis.scoreLabel, 'Orbit Estimated ATS Compatibility Score');
+    assert.strictEqual(tr.jobAnalysis.scoreLabel, 'CareerOS Estimated ATS Compatibility Score');
     assert(tr.jobAnalysis.scoreBreakdown?.technicalSkillAlignment);
     assert(tr.jobAnalysis.scoreBreakdown?.achievementAndEvidenceQuality);
     assert(tr.jobAnalysis.deepJobAnalysis?.mandatoryQualifications?.length > 0);

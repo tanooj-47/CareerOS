@@ -236,7 +236,7 @@ export function startRevisionInterviewSession(db, { scheduleId = null, topicKey 
       prompt: meta.conceptualChallenge.prompt,
       expectedConcepts: meta.conceptualChallenge.expectedInsights || meta.subtopics.slice(0, 3),
       idealExplanation: meta.conceptualChallenge.explanation,
-      groundedIn: 'Official Orbit Deep-Dive Curriculum'
+      groundedIn: 'Official CareerOS Deep-Dive Curriculum'
     });
   } else if (meta.practiceQuestions && meta.practiceQuestions.length > 0) {
     questionQueue.push({

@@ -115,7 +115,7 @@ export default function ApplyPrepModal({
               <div>
                 <div className="font-semibold">Did you complete your application on {destDomain}?</div>
                 <p className="text-[11px] text-amber-200/80 mt-0.5">
-                  Orbit recorded your intent without falsely marking this job as Applied. Confirm below to archive your submitted resume and move this role to Applied.
+                  CareerOS recorded your intent without falsely marking this job as Applied. Confirm below to archive your submitted resume and move this role to Applied.
                 </p>
               </div>
             </div>

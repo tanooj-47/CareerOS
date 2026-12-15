@@ -187,7 +187,7 @@ export default function AppliedJobPrepPanel({ showToast, onRefreshAnalytics }) {
         <Briefcase className="w-8 h-8 text-gray-500 mx-auto" />
         <h3 className="text-sm font-bold text-white">No Tracked Applications Yet</h3>
         <p className="text-xs text-gray-400 max-w-md mx-auto">
-          Bookmark or confirm submitted applications under Opportunities or Application Pipeline first. Orbit generates tailored technical & resume questions straight from each actual role.
+          Bookmark or confirm submitted applications under Opportunities or Application Pipeline first. CareerOS generates tailored technical & resume questions straight from each actual role.
         </p>
       </div>
     );

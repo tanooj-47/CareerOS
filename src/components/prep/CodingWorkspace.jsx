@@ -306,7 +306,7 @@ export default function CodingWorkspace({
                     href={src.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title={`Opens ${src.platformName} in a new tab. Run & Submit here use Orbit's Judge0 engine.`}
+                    title={`Opens ${src.platformName} in a new tab. Run & Submit here use CareerOS's Judge0 engine.`}
                     className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25"
                   >
                     Open Original Problem <ExternalLink className="w-3.5 h-3.5" />

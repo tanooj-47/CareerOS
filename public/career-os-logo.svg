@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160" fill="none">
+  <defs>
+    <linearGradient id="logo-bg" x1="8" y1="8" x2="152" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1230" />
+      <stop offset="100%" stop-color="#080D24" />
+    </linearGradient>
+    <linearGradient id="logo-grad" x1="20" y1="20" x2="140" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+    <linearGradient id="logo-os" x1="410" y1="40" x2="540" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Symbol -->
+  <rect x="8" y="8" width="144" height="144" rx="34" fill="url(#logo-bg)" stroke="url(#logo-grad)" stroke-opacity="0.35" stroke-width="3" />
+  <rect x="62" y="92" width="8" height="15" rx="2.5" fill="#22D3EE" />
+  <rect x="75" y="80" width="8" height="27" rx="2.5" fill="#2563EB" />
+  <rect x="88" y="66" width="8" height="41" rx="2.5" fill="#8B5CF6" />
+  <path
+    d="M107 50 C98 40 84 35 70 37 C48 41 33 60 33 81 C33 105 51 124 75 124 C90 124 102 118 110 107"
+    stroke="url(#logo-grad)"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+  <path d="M37 104 C61 98 92 80 121 50" stroke="url(#logo-grad)" stroke-width="7" stroke-linecap="round" />
+  <path d="M107 48 L125 46 L122 64" stroke="#22D3EE" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Wordmark -->
+  <text x="180" y="95" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="64" font-weight="700" fill="#FFFFFF" letter-spacing="-1.5">
+    Career<tspan fill="url(#logo-os)">OS</tspan>
+  </text>
+  <text x="182" y="128" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="500" fill="#94A3B8" letter-spacing="0.4">
+    Your Career. Your Intelligence. Your Growth.
+  </text>
+</svg>

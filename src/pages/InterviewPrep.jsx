@@ -94,7 +94,7 @@ export default function InterviewPrep({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#1f2430]">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight font-serif">
-            Orbit Career Preparation &amp; Learning System
+            CareerOS Career Preparation &amp; Learning System
           </h1>
           <p className="text-xs text-gray-400 mt-1">
             Role-specific prep anchored to your applied applications &amp; submitted resumes, paired with DSA, CS Fundamentals, System Design, strictly-gated Daily Challenges, and 3-day Spaced Revision.

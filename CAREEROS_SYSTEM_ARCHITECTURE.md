@@ -1,8 +1,8 @@
-# ORBIT — SYSTEM ARCHITECTURE
+# CAREEROS — SYSTEM ARCHITECTURE
 
 ## 1. High-Level Architecture
 
-Orbit is a full-stack career intelligence, ATS-tailored resume engineering, and interview preparation platform built with React 18, Vite, Node.js, Express, PostgreSQL 17 (Neon), and Judge0 CE 1.13.1.
+CareerOS is a full-stack career intelligence, ATS-tailored resume engineering, and interview preparation platform built with React 18, Vite, Node.js, Express, PostgreSQL 17 (Neon), and Judge0 CE 1.13.1.
 
 ```mermaid
 flowchart TB

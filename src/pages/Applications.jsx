@@ -496,7 +496,7 @@ export default function Applications({
                     <>
                       <div className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Submitted Resume Status</div>
                       <div className="text-xs text-amber-300 font-medium">Not recorded — no submission archive linked</div>
-                      <p className="text-[10px] text-gray-500">Orbit never fabricates historical submissions. You may explicitly attach a source resume or tailor one now.</p>
+                      <p className="text-[10px] text-gray-500">CareerOS never fabricates historical submissions. You may explicitly attach a source resume or tailor one now.</p>
                       <div className="flex flex-wrap gap-2 pt-1">
                         <button
                           onClick={() => {

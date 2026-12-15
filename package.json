@@ -1,7 +1,7 @@
 {
   "name": "orbit-career-platform",
   "version": "1.0.0",
-  "description": "Orbit - Personal Career Intelligence Command Center Inspired by Astra",
+  "description": "CareerOS - An AI-powered career operating system for intelligent job discovery, resume optimization, application tracking, and personalized interview preparation.",
   "type": "module",
   "scripts": {
     "dev:server": "node server/index.js",
@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "start": "node server/index.js",
     "migrate:pg": "node -e \"import('./server/db/migrateJsonToPostgres.js').then(m => m.migrateJsonToPostgres()).then(r => { console.log(JSON.stringify(r, null, 2)); process.exit(r.reconciled ? 0 : 1); })\"",
-    "test": "node tests/run_tests.js && node tests/job_discovery_tests.js && node tests/e2e_workflow_test.js && node tests/resume_intelligence_tests.js && node tests/prep_learning_tests.js && node tests/learning_experience_tests.js && node tests/daily_challenge_and_discovery_tests.js && node tests/phase2_internship_and_judge_tests.js && node tests/judge0_mock_contract_tests.js && node tests/resume_and_deadline_tests.js && node tests/resume_structural_overhaul_tests.js && node tests/phase2_db_and_storage_tests.js && node tests/phase3_auth_isolation_tests.js"
+    "test": "node tests/branding_and_favicon_tests.js && node tests/run_tests.js && node tests/job_discovery_tests.js && node tests/e2e_workflow_test.js && node tests/resume_intelligence_tests.js && node tests/prep_learning_tests.js && node tests/learning_experience_tests.js && node tests/daily_challenge_and_discovery_tests.js && node tests/phase2_internship_and_judge_tests.js && node tests/judge0_mock_contract_tests.js && node tests/resume_and_deadline_tests.js && node tests/resume_structural_overhaul_tests.js && node tests/phase2_db_and_storage_tests.js && node tests/phase3_auth_isolation_tests.js"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

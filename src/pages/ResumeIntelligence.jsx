@@ -944,12 +944,12 @@ export default function ResumeIntelligence({
                     className="px-3.5 py-2 rounded-lg bg-brand-emerald text-black font-semibold hover:bg-emerald-400 flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Run Orbit ATS Analysis</span>
+                    <span>Run CareerOS ATS Analysis</span>
                   </button>
                 </div>
 
                 <span className="text-[11px] text-gray-400">
-                  Orbit&apos;s estimated ATS compatibility assessment (proprietary employer ATS systems differ).
+                  CareerOS&apos;s estimated ATS compatibility assessment (proprietary employer ATS systems differ).
                 </span>
               </div>
 
@@ -1090,7 +1090,7 @@ export default function ResumeIntelligence({
 
               <div className="flex flex-wrap gap-1.5 pb-1">
                 {[
-                  { id: 'orbit_job', label: '1. Select Orbit Job' },
+                  { id: 'orbit_job', label: '1. Select CareerOS Job' },
                   { id: 'paste_jd', label: '2. Paste Job Description' },
                   { id: 'job_url', label: '3. Job Posting URL' },
                   { id: 'upload_jd', label: '4. Upload JD Document' }

@@ -41,7 +41,7 @@ export function createEmptyUserWorkspace({ userId, displayName, email }) {
   return {
     profile: {
       id: userId,
-      name: displayName || 'Orbit Candidate',
+      name: displayName || 'CareerOS Candidate',
       email: email || '',
       headline: 'Software Engineering Candidate',
       skills: [],
@@ -355,7 +355,7 @@ export async function setupOwnerAccount({ email, password, displayName }) {
     passwordHash,
     role: 'owner',
     isDemo: false,
-    displayName: String(displayName || db.profile?.name || 'Orbit Owner').trim().slice(0, 80),
+    displayName: String(displayName || db.profile?.name || 'CareerOS Owner').trim().slice(0, 80),
     createdAt: new Date().toISOString()
   };
 

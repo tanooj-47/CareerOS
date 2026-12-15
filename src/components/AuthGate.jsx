@@ -60,15 +60,18 @@ export default function AuthGate({ ownerInitialized, onAuthenticated }) {
     <div className="min-h-screen bg-[#07090f] text-gray-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-[#0f131f] border border-[#1f2638] rounded-2xl p-6 shadow-2xl space-y-5">
         <div className="space-y-1.5 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-emerald/10 border border-brand-emerald/30 text-brand-emerald text-xs font-semibold">
+          <div className="flex justify-center mb-1">
+            <img src="/career-os-symbol.svg" alt="CareerOS" className="w-12 h-12 rounded-xl shadow-lg" />
+          </div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2563EB]/15 border border-[#22D3EE]/30 text-[#22D3EE] text-xs font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Orbit Career Intelligence</span>
+            <span>CareerOS</span>
           </div>
           <h1 className="text-xl font-bold text-white">
-            {mode === 'register' ? 'Create Your Orbit Account' : mode === 'setup-owner' ? 'Claim Owner Account' : 'Sign In to Orbit'}
+            {mode === 'register' ? 'Create Your CareerOS Account' : mode === 'setup-owner' ? 'Claim Owner Account' : 'Sign In to CareerOS'}
           </h1>
           <p className="text-xs text-gray-400">
-            Isolated workspaces for resumes, job applications, DSA mastery, and Judge0 code execution.
+            Your Career. Your Intelligence. Your Growth.
           </p>
         </div>
 

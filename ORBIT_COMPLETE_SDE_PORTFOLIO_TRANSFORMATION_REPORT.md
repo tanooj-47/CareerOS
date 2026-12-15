@@ -47,12 +47,12 @@
 
 ## 5. Portfolio & Documentation Links
 - [`README.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/README.md)
-- [`ORBIT_SYSTEM_ARCHITECTURE.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/ORBIT_SYSTEM_ARCHITECTURE.md)
-- [`ORBIT_DATABASE_DESIGN.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/ORBIT_DATABASE_DESIGN.md)
-- [`ORBIT_API_DOCUMENTATION.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/ORBIT_API_DOCUMENTATION.md)
-- [`ORBIT_SECURITY_DESIGN.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/ORBIT_SECURITY_DESIGN.md)
-- [`ORBIT_DEPLOYMENT_GUIDE.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/ORBIT_DEPLOYMENT_GUIDE.md)
-- [`ORBIT_INTERVIEW_PREPARATION.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/ORBIT_INTERVIEW_PREPARATION.md)
+- [`CAREEROS_SYSTEM_ARCHITECTURE.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/CAREEROS_SYSTEM_ARCHITECTURE.md)
+- [`CAREEROS_DATABASE_DESIGN.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/CAREEROS_DATABASE_DESIGN.md)
+- [`CAREEROS_API_DOCUMENTATION.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/CAREEROS_API_DOCUMENTATION.md)
+- [`CAREEROS_SECURITY_DESIGN.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/CAREEROS_SECURITY_DESIGN.md)
+- [`CAREEROS_DEPLOYMENT_GUIDE.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/CAREEROS_DEPLOYMENT_GUIDE.md)
+- [`CAREEROS_INTERVIEW_PREPARATION.md`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/CAREEROS_INTERVIEW_PREPARATION.md)
 - [`LICENSE`](file:///C:/Users/TANOOJ/OneDrive/Desktop/new_paing/LICENSE)
 
 ---

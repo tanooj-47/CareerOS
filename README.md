@@ -1,9 +1,15 @@
-# Orbit — Career Intelligence, Resume Engineering & Interview Prep Platform
+<p align="center">
+  <img src="public/career-os-logo.svg" alt="CareerOS Logo" width="420" />
+</p>
 
-Orbit is a full-stack software engineering career command center built with **React 18**, **Vite**, **Node.js**, **Express**, **PostgreSQL 17 (Neon)**, and **Judge0 CE 1.13.1**.
+# CareerOS — AI-Powered Career Operating System
+
+> **Your Career. Your Intelligence. Your Growth.**
+
+An AI-powered career operating system for intelligent job discovery, resume optimization, application tracking, and personalized interview preparation—built with **React 18**, **Vite**, **Node.js**, **Express**, **PostgreSQL 17 (Neon)**, and **Judge0 CE 1.13.1**.
 
 ## Problem Statement
-Job seekers and SDE candidates normally fragment their workflow across job boards, spreadsheets, generic resume editors, and separate coding judges—losing track of deadlines, which resume version was submitted where, and which CS/DSA concepts still need revision. Orbit unifies job discovery, evidence-grounded resume tailoring, application tracking, and isolated code execution in one multi-user workspace.
+Job seekers and SDE candidates normally fragment their workflow across job boards, spreadsheets, generic resume editors, and separate coding judges—losing track of deadlines, which resume version was submitted where, and which CS/DSA concepts still need revision. **CareerOS** unifies job discovery, evidence-grounded resume tailoring, application tracking, and isolated code execution in one multi-user workspace.
 
 ## Core Features
 - **Multi-Source Job & Internship Discovery:** Normalizes, deduplicates, and verifies listings across 38 configured ATS/feed sources (Greenhouse, Lever, Ashby, SmartRecruiters, public feeds) with `Asia/Kolkata` deadline reminders and direct **Apply Now** intent tracking.
@@ -18,12 +24,12 @@ Job seekers and SDE candidates normally fragment their workflow across job board
 - **Execution & Infrastructure:** Docker, Judge0 CE 1.13.1 (PostgreSQL + Redis), Caddy HTTPS reverse proxy, Neon PostgreSQL, Local / S3 SigV4 storage
 
 ## Architecture & Engineering Decisions
-- [System Architecture & Mermaid Diagrams](ORBIT_SYSTEM_ARCHITECTURE.md)
-- [Database Design & Migration](ORBIT_DATABASE_DESIGN.md)
-- [Security Design](ORBIT_SECURITY_DESIGN.md)
-- [API Documentation](ORBIT_API_DOCUMENTATION.md)
-- [Deployment Guide](ORBIT_DEPLOYMENT_GUIDE.md)
-- [Interview Preparation & 30+ Q&As](ORBIT_INTERVIEW_PREPARATION.md)
+- [System Architecture & Mermaid Diagrams](CAREEROS_SYSTEM_ARCHITECTURE.md)
+- [Database Design & Migration](CAREEROS_DATABASE_DESIGN.md)
+- [Security Design](CAREEROS_SECURITY_DESIGN.md)
+- [API Documentation](CAREEROS_API_DOCUMENTATION.md)
+- [Deployment Guide](CAREEROS_DEPLOYMENT_GUIDE.md)
+- [Interview Preparation & 30+ Q&As](CAREEROS_INTERVIEW_PREPARATION.md)
 
 ## Quick Local Setup
 ```bash
@@ -36,7 +42,7 @@ npm run dev
 ```
 
 ## Demo Access
-Start the app and click **Try Live Demo Account (Synthetic Data)** on the sign-in screen (`POST /api/auth/demo`) to explore an isolated candidate workspace without exposing owner data.
+Start CareerOS and click **Try Live Demo Account (Synthetic Data)** on the sign-in screen (`POST /api/auth/demo`) to explore an isolated candidate workspace without exposing owner data.
 
 ## Testing
 ```bash
