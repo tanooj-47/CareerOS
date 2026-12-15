@@ -4,8 +4,8 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { loadDatabase, saveDatabase, initDatabaseFromPostgres } from './db.js';
-import { flushPostgresSync } from './db/postgresSync.js';
-import { closePgPool } from './db/postgresPool.js';
+import { flushPostgresSync, getPostgresSyncStatus } from './db/postgresSync.js';
+import { closePgPool, initPgPool } from './db/postgresPool.js';
 
 // Load local .env into process.env (skipped in test mode so tests remain isolated)
 if (process.env.NODE_ENV !== 'test') {
@@ -133,11 +133,30 @@ app.use('/api', (req, res, next) => {
 
 app.get('/api/health', async (req, res) => {
   const j0 = await checkJudge0Health().catch(() => ({ configured: false, reachable: false, status: 'ERROR' }));
-  res.json({
-    status: 'ok',
+  let dbHealth = { configured: isPostgresConfigured(), reachable: false, status: isPostgresConfigured() ? 'UNKNOWN' : 'JSON_LOCAL' };
+  if (isPostgresConfigured()) {
+    try {
+      const pool = await initPgPool();
+      await pool.query('SELECT 1');
+      const syncMeta = getPostgresSyncStatus();
+      dbHealth = {
+        configured: true,
+        reachable: true,
+        status: syncMeta.lastSyncError ? 'DEGRADED' : 'HEALTHY',
+        lastSyncSuccessAt: syncMeta.lastSyncSuccessAt,
+        consecutiveSyncFailures: syncMeta.consecutiveFailures
+      };
+    } catch {
+      dbHealth = { configured: true, reachable: false, status: 'UNREACHABLE' };
+    }
+  }
+  const healthy = !dbHealth.configured || dbHealth.reachable;
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'ok' : 'degraded',
     uptimeSeconds: Math.round(process.uptime()),
     environment: process.env.NODE_ENV || 'development',
     persistenceMode: isPostgresConfigured() ? 'postgres+json-sync' : 'json-file',
+    database: dbHealth,
     customDbPathConfigured: Boolean(process.env.ORBIT_DB_FILE),
     customUploadsDirConfigured: Boolean(process.env.ORBIT_UPLOADS_DIR),
     schedulerRunning: syncScheduler.running,

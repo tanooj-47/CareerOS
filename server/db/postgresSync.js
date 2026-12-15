@@ -4,6 +4,15 @@ import { runMigrations } from './migrateRunner.js';
 let syncInFlight = null;
 let syncPending = false;
 let lastDbSnapshot = null;
+let syncStatus = {
+  lastSyncSuccessAt: null,
+  lastSyncError: null,
+  consecutiveFailures: 0
+};
+
+export function getPostgresSyncStatus() {
+  return { ...syncStatus };
+}
 
 function safeJson(val, fallback) {
   if (val == null) return fallback;
@@ -13,6 +22,12 @@ function safeJson(val, fallback) {
   } catch {
     return fallback;
   }
+}
+
+function toIsoOrNull(val) {
+  if (!val) return null;
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 export async function hydrateDatabaseFromPostgres(baseSeed) {
@@ -60,7 +75,6 @@ export async function hydrateDatabaseFromPostgres(baseSeed) {
     pool.query('SELECT user_id, state_json FROM app_state_snapshots')
   ]);
 
-  // If Neon has no opportunities yet (fresh empty PG), fall back cleanly to seed
   if (oppsRes.rowCount === 0 && usersRes.rowCount === 0) {
     return null;
   }
@@ -288,16 +302,18 @@ export async function hydrateDatabaseFromPostgres(baseSeed) {
   return db;
 }
 
-async function syncStateToPostgres(rawDb) {
+export async function syncStateToPostgres(rawDb) {
   if (!isPostgresConfigured() || !rawDb) return;
   const userIds = ['usr_101', ...Object.keys(rawDb.userWorkspaces || {})];
 
   await withPgTransaction(async (client) => {
+    const oppRes = await client.query('SELECT id FROM opportunities');
+    const validOppIds = new Set(oppRes.rows.map((r) => r.id));
+
     for (const userId of userIds) {
       const ws = userId === 'usr_101' ? rawDb : rawDb.userWorkspaces[userId];
       if (!ws) continue;
 
-      // Ensure user exists if in rawDb.users
       const u = (rawDb.users || []).find((x) => x.id === userId);
       if (u) {
         await client.query(
@@ -307,13 +323,24 @@ async function syncStateToPostgres(rawDb) {
           [u.id, u.email, u.passwordHash, u.role, Boolean(u.isDemo), u.displayName || '']
         );
       } else if (userId === 'usr_101') {
-        // Skip if usr_101 hasn't been created in users yet
         const chk = await client.query('SELECT 1 FROM users WHERE id = $1', ['usr_101']);
         if (chk.rowCount === 0) continue;
       } else {
         continue;
       }
 
+      // Sessions for this user
+      const userSessions = (rawDb.sessions || []).filter((s) => s.userId === userId);
+      for (const s of userSessions) {
+        await client.query(
+          `INSERT INTO sessions (id, user_id, token_hash, csrf_token, expires_at, revoked_at)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (id) DO UPDATE SET revoked_at = EXCLUDED.revoked_at, expires_at = EXCLUDED.expires_at`,
+          [s.id, s.userId, s.tokenHash, s.csrfToken, s.expiresAt, s.revokedAt || null]
+        );
+      }
+
+      // Profile
       const prof = ws.profile || {};
       await client.query(
         `INSERT INTO candidate_profiles (user_id, name, headline, email, skills, preferences, target_roles, profile_data, updated_at)
@@ -322,16 +349,78 @@ async function syncStateToPostgres(rawDb) {
         [userId, prof.name || '', prof.headline || '', prof.email || '', JSON.stringify(prof.skills || []), JSON.stringify(prof.preferences || {}), JSON.stringify(prof.targetRoles || []), JSON.stringify(prof)]
       );
 
-      for (const app of (ws.applications || []).slice(0, 100)) {
+      // Original resumes (upsert + delete removed)
+      const origList = ws.originalResumes || [];
+      const origIds = origList.map((r) => String(r.id));
+      for (const r of origList) {
         await client.query(
-          `INSERT INTO applications (id, user_id, company, role, stage, status, applied_url, notes, metadata)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
-           ON CONFLICT (id) DO UPDATE SET stage = EXCLUDED.stage, status = EXCLUDED.status, notes = EXCLUDED.notes, metadata = EXCLUDED.metadata, updated_at = NOW()`,
-          [String(app.id), userId, String(app.company || ''), String(app.role || ''), String(app.stage || 'Saved'), String(app.status || app.stage || 'Saved'), app.appliedUrl || null, String(app.notes || ''), JSON.stringify(app)]
+          `INSERT INTO original_resumes (id, user_id, filename, storage_key, storage_provider, mime_type, size_bytes, sha256, ats_score, is_default, parsed_content, raw_text, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, COALESCE($13::timestamptz, NOW()))
+           ON CONFLICT (id) DO UPDATE SET ats_score = EXCLUDED.ats_score, is_default = EXCLUDED.is_default, parsed_content = EXCLUDED.parsed_content, storage_key = COALESCE(EXCLUDED.storage_key, original_resumes.storage_key), updated_at = NOW()`,
+          [String(r.id), userId, String(r.filename || 'resume.pdf'), r.storageKey || r.storagePath || null, String(r.storageProvider || 'local'), String(r.mimeType || 'application/pdf'), Number(r.fileSize || r.sizeBytes || 0), r.sha256 || null, Number(r.atsScore || 0), Boolean(r.isDefault), JSON.stringify(r.parsedContent || {}), String(r.rawTextPreview || ''), toIsoOrNull(r.uploadedAt)]
+        );
+      }
+      await client.query('DELETE FROM original_resumes WHERE user_id = $1 AND NOT (id = ANY($2::text[]))', [userId, origIds]);
+      const validOrigSet = new Set(origIds);
+
+      // Tailored resumes (upsert + delete removed)
+      const trList = ws.tailoredResumes || [];
+      const trIds = trList.map((t) => String(t.id));
+      for (const t of trList) {
+        const origFk = t.originalResumeId && validOrigSet.has(String(t.originalResumeId)) ? String(t.originalResumeId) : null;
+        const oppFk = t.opportunityId && validOppIds.has(String(t.opportunityId)) ? String(t.opportunityId) : null;
+        await client.query(
+          `INSERT INTO tailored_resumes (id, user_id, original_resume_id, opportunity_id, filename, job_title, company, lifecycle_status, ats_score, original_score, score_delta, content, analysis, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13::jsonb, COALESCE($14::timestamptz, NOW()))
+           ON CONFLICT (id) DO UPDATE SET lifecycle_status = EXCLUDED.lifecycle_status, ats_score = EXCLUDED.ats_score, content = EXCLUDED.content, analysis = EXCLUDED.analysis, updated_at = NOW()`,
+          [String(t.id), userId, origFk, oppFk, String(t.filename || 'tailored.pdf'), String(t.jobTitle || ''), String(t.company || ''), String(t.lifecycleStatus || 'Active'), Number(t.atsScore || 0), Number(t.originalScore || 0), Number(t.scoreDelta || 0), JSON.stringify(t.content || {}), JSON.stringify(t.jobAnalysis || t.analysis || {}), toIsoOrNull(t.createdAt)]
+        );
+      }
+      await client.query('DELETE FROM tailored_resumes WHERE user_id = $1 AND NOT (id = ANY($2::text[]))', [userId, trIds]);
+      const validTrSet = new Set(trIds);
+
+      // Tailored resume versions
+      const trvList = (ws.tailoredResumeVersions || []).filter((v) => v?.tailoredResumeId && validTrSet.has(String(v.tailoredResumeId)));
+      for (const v of trvList) {
+        await client.query(
+          `INSERT INTO tailored_resume_versions (id, tailored_resume_id, user_id, version_number, storage_key, format, ats_score, snapshot, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, COALESCE($9::timestamptz, NOW()))
+           ON CONFLICT (id) DO NOTHING`,
+          [String(v.id), String(v.tailoredResumeId), userId, Number(v.versionNumber || 1), v.storageKey || null, String(v.format || 'json'), Number(v.atsScore || 0), JSON.stringify(v), toIsoOrNull(v.createdAt)]
         );
       }
 
-      for (const lp of (ws.learningPlans || []).slice(0, 20)) {
+      // Immutable submitted resume archives
+      for (const a of ws.submittedResumeArchives || []) {
+        const trFk = a.tailoredResumeId && validTrSet.has(String(a.tailoredResumeId)) ? String(a.tailoredResumeId) : null;
+        const origFk = a.originalResumeId && validOrigSet.has(String(a.originalResumeId)) ? String(a.originalResumeId) : null;
+        await client.query(
+          `INSERT INTO submitted_resume_archives (id, user_id, application_id, tailored_resume_id, original_resume_id, storage_key, filename, snapshot, submitted_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, COALESCE($9::timestamptz, NOW()))
+           ON CONFLICT (id) DO NOTHING`,
+          [String(a.id), userId, a.applicationId ? String(a.applicationId) : null, trFk, origFk, a.storageKey || a.immutableFilePath || null, String(a.submittedFilename || a.filename || ''), JSON.stringify(a), toIsoOrNull(a.submittedAt || a.createdAt)]
+        );
+      }
+
+      // Applications (upsert + delete removed)
+      const appList = ws.applications || [];
+      const appIds = appList.map((a) => String(a.id));
+      for (const app of appList) {
+        const oppFk = app.opportunityId && validOppIds.has(String(app.opportunityId)) ? String(app.opportunityId) : null;
+        const trFk = app.tailoredResumeId && validTrSet.has(String(app.tailoredResumeId)) ? String(app.tailoredResumeId) : null;
+        await client.query(
+          `INSERT INTO applications (id, user_id, opportunity_id, company, role, stage, status, applied_url, tailored_resume_id, notes, metadata)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)
+           ON CONFLICT (id) DO UPDATE SET stage = EXCLUDED.stage, status = EXCLUDED.status, notes = EXCLUDED.notes, tailored_resume_id = EXCLUDED.tailored_resume_id, metadata = EXCLUDED.metadata, updated_at = NOW()`,
+          [String(app.id), userId, oppFk, String(app.company || ''), String(app.role || ''), String(app.stage || 'Saved'), String(app.status || app.stage || 'Saved'), app.appliedUrl || null, trFk, String(app.notes || ''), JSON.stringify(app)]
+        );
+      }
+      await client.query('DELETE FROM applications WHERE user_id = $1 AND NOT (id = ANY($2::text[]))', [userId, appIds]);
+
+      // Learning plans (upsert + delete removed)
+      const planList = ws.learningPlans || [];
+      const planIds = planList.map((p) => String(p.id));
+      for (const lp of planList) {
         await client.query(
           `INSERT INTO learning_plans (id, user_id, track, level, duration_days, plan_data)
            VALUES ($1, $2, $3, $4, $5, $6::jsonb)
@@ -339,7 +428,9 @@ async function syncStateToPostgres(rawDb) {
           [String(lp.id), userId, String(lp.track || 'dsa'), String(lp.level || 'Intermediate'), Number(lp.durationDays || 30), JSON.stringify(lp)]
         );
       }
+      await client.query('DELETE FROM learning_plans WHERE user_id = $1 AND NOT (id = ANY($2::text[]))', [userId, planIds]);
 
+      // Topic progress
       const tpList = Array.isArray(ws.topicProgress) ? ws.topicProgress : Object.values(ws.topicProgress || {});
       for (const tp of tpList) {
         if (!tp?.topicKey) continue;
@@ -351,7 +442,20 @@ async function syncStateToPostgres(rawDb) {
         );
       }
 
-      for (const cs of (ws.codeSubmissions || []).slice(0, 100)) {
+      // Daily challenges
+      const dcList = Array.isArray(ws.dailyChallenges) ? ws.dailyChallenges : Object.values(ws.dailyChallenges || {});
+      for (const dc of dcList) {
+        if (!dc?.id) continue;
+        await client.query(
+          `INSERT INTO daily_challenges (id, user_id, challenge_date, track, problems, data)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)
+           ON CONFLICT (user_id, challenge_date, track) DO UPDATE SET problems = EXCLUDED.problems, data = EXCLUDED.data`,
+          [String(dc.id), userId, String(dc.date || dc.challengeDate || 'unknown'), String(dc.track || 'dsa'), JSON.stringify(dc.problems || dc.items || []), JSON.stringify(dc)]
+        );
+      }
+
+      // Code submissions
+      for (const cs of (ws.codeSubmissions || []).slice(0, 200)) {
         if (!cs?.id) continue;
         await client.query(
           `INSERT INTO code_submissions (id, user_id, problem_id, topic_key, language, status, verdict, code, result_data)
@@ -361,6 +465,47 @@ async function syncStateToPostgres(rawDb) {
         );
       }
 
+      // Revision schedules (upsert + delete removed)
+      const revList = ws.revisionSchedules || [];
+      const revIds = revList.map((r) => String(r.id));
+      for (const rs of revList) {
+        await client.query(
+          `INSERT INTO revision_schedules (id, user_id, topic_key, due_date, status, interval_days, data)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+           ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, due_date = EXCLUDED.due_date, interval_days = EXCLUDED.interval_days, data = EXCLUDED.data, updated_at = NOW()`,
+          [String(rs.id), userId, String(rs.topicKey || ''), String(rs.dueDate || ''), String(rs.status || 'PENDING'), Number(rs.intervalDays || 3), JSON.stringify(rs)]
+        );
+      }
+      await client.query('DELETE FROM revision_schedules WHERE user_id = $1 AND NOT (id = ANY($2::text[]))', [userId, revIds]);
+
+      // Uploaded study notes (upsert + delete removed)
+      const noteList = ws.studyNotes || [];
+      const noteIds = noteList.map((n) => String(n.id));
+      for (const n of noteList) {
+        await client.query(
+          `INSERT INTO uploaded_notes (id, user_id, topic_key, filename, storage_key, mime_type, size_bytes, extracted_text)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           ON CONFLICT (id) DO NOTHING`,
+          [String(n.id), userId, String(n.topicKey || ''), String(n.filename || 'note.txt'), String(n.storageKey || n.filename || ''), String(n.mimeType || 'text/plain'), Number(n.sizeBytes || 0), String(n.extractedText || '')]
+        );
+      }
+      await client.query('DELETE FROM uploaded_notes WHERE user_id = $1 AND NOT (id = ANY($2::text[]))', [userId, noteIds]);
+
+      // Bookmarks (sync additions + removals)
+      const bmIds = userId === 'usr_101'
+        ? (rawDb.opportunities || []).filter((o) => o.bookmarked).map((o) => String(o.id))
+        : (ws.bookmarkedIds || []).map((id) => String(id));
+      for (const oppId of bmIds) {
+        if (!validOppIds.has(oppId)) continue;
+        await client.query(
+          `INSERT INTO bookmarks (id, user_id, opportunity_id)
+           VALUES ($1, $2, $3) ON CONFLICT (user_id, opportunity_id) DO NOTHING`,
+          [`bm_${userId}_${oppId}`, userId, oppId]
+        );
+      }
+      await client.query('DELETE FROM bookmarks WHERE user_id = $1 AND NOT (opportunity_id = ANY($2::text[]))', [userId, bmIds]);
+
+      // Auxiliary per-user state snapshot
       await client.query(
         `INSERT INTO app_state_snapshots (user_id, state_json, updated_at)
          VALUES ($1, $2::jsonb, NOW())
@@ -383,6 +528,12 @@ async function syncStateToPostgres(rawDb) {
       );
     }
   });
+
+  syncStatus = {
+    lastSyncSuccessAt: new Date().toISOString(),
+    lastSyncError: null,
+    consecutiveFailures: 0
+  };
 }
 
 export function schedulePostgresSync(rawDb) {
@@ -398,7 +549,12 @@ export function schedulePostgresSync(rawDb) {
       try {
         await syncStateToPostgres(lastDbSnapshot);
       } catch (err) {
-        console.warn('[CareerOS PG Write-Through Sync]', err.message);
+        syncStatus = {
+          lastSyncSuccessAt: syncStatus.lastSyncSuccessAt,
+          lastSyncError: err.message,
+          consecutiveFailures: syncStatus.consecutiveFailures + 1
+        };
+        console.error('[CareerOS PG Write-Through Sync FAILED]', err.message);
       }
     } while (syncPending);
     syncInFlight = null;
@@ -407,6 +563,9 @@ export function schedulePostgresSync(rawDb) {
 
 export async function flushPostgresSync() {
   if (syncInFlight) {
-    await syncInFlight.catch(() => {});
+    await syncInFlight;
+  }
+  if (syncStatus.lastSyncError) {
+    throw new Error(`PostgreSQL persistence error: ${syncStatus.lastSyncError}`);
   }
 }
