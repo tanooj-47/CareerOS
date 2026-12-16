@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Briefcase, Code, Cpu, Layers, Zap, RotateCcw, BarChart3
+  Briefcase, FileText, Code, Cpu, Layers, Zap, RotateCcw, BarChart3
 } from 'lucide-react';
 import AppliedJobPrepPanel from '../components/prep/AppliedJobPrepPanel.jsx';
+import CustomJdPrepPanel from '../components/prep/CustomJdPrepPanel.jsx';
 import TrackPlannerPanel from '../components/prep/TrackPlannerPanel.jsx';
 import DailyChallengePanel from '../components/prep/DailyChallengePanel.jsx';
 import RevisionCenterPanel from '../components/prep/RevisionCenterPanel.jsx';
@@ -45,6 +46,11 @@ export default function InterviewPrep({
       label: 'Applied Job Prep',
       icon: Briefcase,
       badge: analytics?.jobPrepProgress?.workspacesCount || null
+    },
+    {
+      id: 'custom_jd',
+      label: 'Custom JD Prep',
+      icon: FileText
     },
     {
       id: 'dsa_planner',
@@ -148,11 +154,55 @@ export default function InterviewPrep({
         })}
       </div>
 
+      {/* Two-Entry-Point Job Prep Switcher on Landing */}
+      {(activeSection === 'applied_jobs' || activeSection === 'custom_jd') && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setActiveSection('applied_jobs')}
+            className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
+              activeSection === 'applied_jobs'
+                ? 'bg-[#141d2e] border-brand-emerald/60'
+                : 'bg-[#111420] border-[#1f2430] hover:border-[#2c3549]'
+            }`}
+          >
+            <Briefcase className={`w-4 h-4 mt-0.5 shrink-0 ${activeSection === 'applied_jobs' ? 'text-brand-emerald' : 'text-gray-400'}`} />
+            <div>
+              <div className="text-xs font-bold text-white">Option A: Prepare for Applied Jobs</div>
+              <div className="text-[11px] text-gray-400 mt-0.5">Select an existing application from your tracker and continue preparation using its saved JD and resume.</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('custom_jd')}
+            className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
+              activeSection === 'custom_jd'
+                ? 'bg-[#141d2e] border-brand-emerald/60'
+                : 'bg-[#111420] border-[#1f2430] hover:border-[#2c3549]'
+            }`}
+          >
+            <FileText className={`w-4 h-4 mt-0.5 shrink-0 ${activeSection === 'custom_jd' ? 'text-brand-emerald' : 'text-gray-400'}`} />
+            <div>
+              <div className="text-xs font-bold text-white">Option B: Prepare Using Custom JD</div>
+              <div className="text-[11px] text-gray-400 mt-0.5">Paste any company, role, and job description to generate a saved prep workspace without applying.</div>
+            </div>
+          </button>
+        </div>
+      )}
+
       {/* Active Workspace Section */}
       {activeSection === 'applied_jobs' && (
         <AppliedJobPrepPanel
           showToast={showToast}
           onRefreshAnalytics={loadCurriculaAndAnalytics}
+        />
+      )}
+
+      {activeSection === 'custom_jd' && (
+        <CustomJdPrepPanel
+          showToast={showToast}
+          onRefreshAnalytics={loadCurriculaAndAnalytics}
+          onNavigateSection={(secId) => setActiveSection(secId)}
         />
       )}
 

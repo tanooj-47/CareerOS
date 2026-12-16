@@ -47,7 +47,7 @@ const STAGE_PRIORITY_WEIGHT = {
   'Withdrawn': 0
 };
 
-function splitRequiredVsPreferredSkills(opp = {}) {
+export function splitRequiredVsPreferredSkills(opp = {}) {
   const skills = Array.isArray(opp.skills) ? opp.skills : [];
   const desc = String(opp.description || '').toLowerCase();
   const required = [];
@@ -138,7 +138,7 @@ function makeStarterSnippet(lang = 'C++', fnName = 'solve', signatureHint = 'con
   return `#include <bits/stdc++.h>\nusing namespace std;\n\n// Preferred C++ Starter\nint ${fnName}(${signatureHint}) {\n    // State time & space complexity cleanly\n    return 0;\n}\n`;
 }
 
-function deriveRoleAndDomainProfile(appItem = {}, opp = {}, db = {}) {
+export function deriveRoleAndDomainProfile(appItem = {}, opp = {}, db = {}) {
   const jobTitle = appItem.title || opp.title || 'Software Engineer';
   const roleCat = String(opp.roleCategory || '').toLowerCase();
   const textBlob = `${jobTitle} ${roleCat} ${opp.department || ''} ${opp.description || ''} ${(opp.skills || []).join(' ')}`.toLowerCase();
@@ -177,7 +177,7 @@ function deriveRoleAndDomainProfile(appItem = {}, opp = {}, db = {}) {
   };
 }
 
-function collectPriorPrepHistory(db, currentApplicationId) {
+export function collectPriorPrepHistory(db, currentApplicationId = null) {
   const seenConcepts = new Set();
   const seenIntents = new Set();
   const weakConceptCounts = new Map();
@@ -236,7 +236,7 @@ function pickDistinctVariant(candidates, { seenConcepts, seenIntents, weakConcep
   };
 }
 
-function mapCategoryToCurriculumTopic(category, linkedTopicKey = null) {
+export function mapCategoryToCurriculumTopic(category, linkedTopicKey = null) {
   if (linkedTopicKey) return linkedTopicKey;
   const map = {
     'Operating Systems': 'cs_os_sync_mutex_deadlocks',
@@ -561,31 +561,18 @@ function buildRoleVariantBanks({ company, jobTitle, roleProfile, primaryLang, fo
   return { rolePoolDsa, rolePoolDbg, backendFrontendCandidates, osVariants, cnVariants };
 }
 
-export function buildOrGetAppliedJobWorkspace(db, applicationId, {
+export function generateQuestionsForJobContext(db, {
+  company = 'Company',
+  jobTitle = 'Software Engineer',
+  opp = {},
+  appItem = {},
   preferredLanguage = 'C++',
-  targetRounds = null,
-  regenerate = false,
-  revisitFundamentals = false
+  revisitFundamentals = false,
+  resumeSnap = null,
+  archive = null,
+  qPrefix = `jq_${Date.now()}`,
+  historyScopeId = null
 } = {}) {
-  const appItem = (db.applications || []).find(a => a.id === applicationId);
-  if (!appItem) throw new Error('Application record not found.');
-
-  db.jobPrepWorkspaces = Array.isArray(db.jobPrepWorkspaces) ? db.jobPrepWorkspaces : [];
-  const existing = db.jobPrepWorkspaces.find(w => w.applicationId === applicationId);
-  if (existing && !regenerate) {
-    if (preferredLanguage && existing.preferredLanguage !== preferredLanguage) {
-      existing.preferredLanguage = preferredLanguage;
-    }
-    return existing;
-  }
-
-  const opp = (db.opportunities || []).find(o => o.id === appItem.opportunityId) || {};
-  const archive = appItem.submittedResumeArchiveId
-    ? (db.submittedResumeArchives || []).find(a => a.id === appItem.submittedResumeArchiveId) || null
-    : null;
-
-  const company = appItem.company || opp.company || 'Company';
-  const jobTitle = appItem.title || opp.title || 'Software Engineer';
   const roleProfile = deriveRoleAndDomainProfile(appItem, opp, db);
   const { isFrontend, isAiMl, isIntern, roleArchetype, domainSignals, candidateSkills, candidateEducation } = roleProfile;
 
@@ -595,11 +582,10 @@ export function buildOrGetAppliedJobWorkspace(db, applicationId, {
   const focusTech = allJobTechs[0] || (isFrontend ? 'React' : isAiMl ? 'PyTorch' : 'REST APIs');
   const secondaryTech = allJobTechs[1] || (isAiMl ? 'Python' : isFrontend ? 'TypeScript' : 'PostgreSQL');
 
-  const history = collectPriorPrepHistory(db, applicationId);
+  const history = collectPriorPrepHistory(db, historyScopeId);
   const pickOpts = { ...history, revisitFundamentals: Boolean(revisitFundamentals) };
   const banks = buildRoleVariantBanks({ company, jobTitle, roleProfile, primaryLang, focusTech, secondaryTech, allJobTechs });
 
-  const resumeSnap = archive?.immutableContentSnapshot || null;
   const resumeProjects = Array.isArray(resumeSnap?.projects)
     ? resumeSnap.projects.filter(p => p && (p.name || (p.bullets || []).length > 0))
     : [];
@@ -611,7 +597,6 @@ export function buildOrGetAppliedJobWorkspace(db, applicationId, {
     : [];
 
   const questions = [];
-  const qPrefix = `jq_${appItem.id}`;
   const pushQ = (q) => {
     const cleanQ = {
       id: `${qPrefix}_${questions.length + 1}`,
@@ -1056,12 +1041,73 @@ export function buildOrGetAppliedJobWorkspace(db, applicationId, {
     commonMistakes: ['Coding before bounding worst-case operations or integer overflow limits.']
   });
 
+  const uniqueConceptCount = new Set(questions.map(q => q.conceptKey).filter(Boolean)).size;
+  const revisitedConcepts = questions.filter(q => q.isRevisit).map(q => q.conceptKey);
+
+  return {
+    questions,
+    roleProfile,
+    required,
+    preferred,
+    allJobTechs,
+    primaryLang,
+    uniqueConceptCount,
+    revisitedConcepts
+  };
+}
+
+export function buildOrGetAppliedJobWorkspace(db, applicationId, {
+  preferredLanguage = 'C++',
+  targetRounds = null,
+  regenerate = false,
+  revisitFundamentals = false
+} = {}) {
+  const appItem = (db.applications || []).find(a => a.id === applicationId);
+  if (!appItem) throw new Error('Application record not found.');
+
+  db.jobPrepWorkspaces = Array.isArray(db.jobPrepWorkspaces) ? db.jobPrepWorkspaces : [];
+  const existing = db.jobPrepWorkspaces.find(w => w.applicationId === applicationId);
+  if (existing && !regenerate) {
+    if (preferredLanguage && existing.preferredLanguage !== preferredLanguage) {
+      existing.preferredLanguage = preferredLanguage;
+    }
+    return existing;
+  }
+
+  const opp = (db.opportunities || []).find(o => o.id === appItem.opportunityId) || {};
+  const archive = appItem.submittedResumeArchiveId
+    ? (db.submittedResumeArchives || []).find(a => a.id === appItem.submittedResumeArchiveId) || null
+    : null;
+
+  const company = appItem.company || opp.company || 'Company';
+  const jobTitle = appItem.title || opp.title || 'Software Engineer';
+  const resumeSnap = archive?.immutableContentSnapshot || null;
+
+  const {
+    questions,
+    roleProfile,
+    required,
+    preferred,
+    primaryLang,
+    uniqueConceptCount,
+    revisitedConcepts
+  } = generateQuestionsForJobContext(db, {
+    company,
+    jobTitle,
+    opp,
+    appItem,
+    preferredLanguage,
+    revisitFundamentals,
+    resumeSnap,
+    archive,
+    qPrefix: `jq_${appItem.id}`,
+    historyScopeId: applicationId
+  });
+  const { roleArchetype, domainSignals, candidateSkills, candidateEducation } = roleProfile;
+
   const configuredRounds = Array.isArray(targetRounds) && targetRounds.length > 0
     ? targetRounds
     : [...CONFIGURABLE_INTERVIEW_ROUNDS];
-
-  const uniqueConceptCount = new Set(questions.map(q => q.conceptKey).filter(Boolean)).size;
-  const revisitedConcepts = questions.filter(q => q.isRevisit).map(q => q.conceptKey);
 
   const workspace = {
     id: existing?.id || `jws_${appItem.id}_${Date.now()}`,
@@ -1105,17 +1151,40 @@ export function buildOrGetAppliedJobWorkspace(db, applicationId, {
 }
 
 export function startAppliedJobSimulation(db, {
-  applicationId,
+  applicationId = null,
+  customSessionId = null,
   round = 'All',
   preferredLanguage = 'C++',
   revisitFundamentals = false
 }) {
-  const ws = buildOrGetAppliedJobWorkspace(db, applicationId, {
-    preferredLanguage,
-    revisitFundamentals,
-    regenerate: revisitFundamentals
-  });
-  let pool = ws.questions || [];
+  let ws = null;
+  let company = 'Company';
+  let jobTitle = 'Software Engineer';
+  let roleArchetype = 'core_sde';
+  let usedArchiveId = null;
+  let mode = 'applied_job';
+
+  if (customSessionId) {
+    const session = (db.customPrepSessions || []).find(s => s.id === customSessionId);
+    if (!session) throw new Error('Custom JD preparation session not found.');
+    mode = 'custom_jd';
+    ws = session;
+    company = session.companyName;
+    jobTitle = session.jobRole;
+    roleArchetype = session.jdAnalysis?.roleArchetype || 'core_sde';
+  } else {
+    ws = buildOrGetAppliedJobWorkspace(db, applicationId, {
+      preferredLanguage,
+      revisitFundamentals,
+      regenerate: revisitFundamentals
+    });
+    company = ws.company;
+    jobTitle = ws.jobTitle;
+    roleArchetype = ws.roleArchetype;
+    usedArchiveId = ws.submittedArchiveId || null;
+  }
+
+  let pool = ws.questions || ws.technicalQuestions || [];
   if (round && round !== 'All') {
     const filtered = pool.filter(q => q.round === round);
     if (filtered.length > 0) pool = filtered;
@@ -1124,15 +1193,16 @@ export function startAppliedJobSimulation(db, {
 
   const sim = {
     id: `sim_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
-    mode: 'applied_job',
-    applicationId,
+    mode,
+    applicationId: applicationId || null,
+    customSessionId: customSessionId || null,
     workspaceId: ws.id,
-    company: ws.company,
-    jobTitle: ws.jobTitle,
-    roleArchetype: ws.roleArchetype,
+    company,
+    jobTitle,
+    roleArchetype,
     round,
     language: preferredLanguage,
-    usedArchiveId: ws.submittedArchiveId || null,
+    usedArchiveId,
     status: 'active',
     currentIndex: 0,
     questionIds: selectedQuestions.map(q => q.id),
@@ -1164,11 +1234,14 @@ export function submitJobSimulationAnswer(db, simId, {
   if (!sim) throw new Error('Mock interview simulation not found.');
   if (sim.status === 'completed') return { simulation: sim, completed: true, nextQuestion: null };
 
-  const ws = (db.jobPrepWorkspaces || []).find(w => w.id === sim.workspaceId);
+  const ws = sim.mode === 'custom_jd'
+    ? (db.customPrepSessions || []).find(s => s.id === sim.customSessionId)
+    : (db.jobPrepWorkspaces || []).find(w => w.id === sim.workspaceId);
   if (!ws) throw new Error('Associated job prep workspace not found.');
 
+  const qPool = ws.questions || ws.technicalQuestions || [];
   const qId = sim.questionIds[sim.currentIndex];
-  const fullQ = (ws.questions || []).find(q => q.id === qId);
+  const fullQ = qPool.find(q => q.id === qId);
   if (!fullQ) throw new Error('Current simulation question missing.');
 
   const cleanAnswer = String(answer || '').trim();
@@ -1273,7 +1346,7 @@ export function submitJobSimulationAnswer(db, simId, {
         : `Completed ${sim.company} simulation (${sim.overallScore}/100). Weak concepts were bridged to your Revision schedule: ${allMissed.slice(0, 4).join(', ') || 'complexity & boundary reasoning'}.`
     };
   } else {
-    const nxtFull = (ws.questions || []).find(q => q.id === sim.questionIds[sim.currentIndex]);
+    const nxtFull = qPool.find(q => q.id === sim.questionIds[sim.currentIndex]);
     nextQuestion = sanitizeSimQuestion(nxtFull);
   }
 

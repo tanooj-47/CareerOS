@@ -53,6 +53,7 @@ export async function hydrateDatabaseFromPostgres(baseSeed) {
     subsRes,
     revRes,
     notesRes,
+    customPrepRes,
     snapRes
   ] = await Promise.all([
     pool.query('SELECT id, email, password_hash, role, is_demo, display_name, created_at FROM users'),
@@ -72,6 +73,7 @@ export async function hydrateDatabaseFromPostgres(baseSeed) {
     pool.query('SELECT id, user_id, problem_id, topic_key, daily_challenge_id, language, status, verdict, passed_count, total_count, execution_time_ms, memory_kb, code, result_data, created_at FROM code_submissions ORDER BY created_at DESC'),
     pool.query('SELECT id, user_id, topic_key, due_date, status, interval_days, data, created_at FROM revision_schedules'),
     pool.query('SELECT id, user_id, topic_key, filename, storage_key, mime_type, size_bytes, extracted_text, created_at FROM uploaded_notes ORDER BY created_at DESC'),
+    pool.query('SELECT id, user_id, company_name, job_role, job_description, jd_hash, session_data, created_at, updated_at FROM custom_prep_sessions ORDER BY updated_at DESC'),
     pool.query('SELECT user_id, state_json FROM app_state_snapshots')
   ]);
 
@@ -156,6 +158,7 @@ export async function hydrateDatabaseFromPostgres(baseSeed) {
         revisionSessions: [],
         studyNotes: [],
         jobPrepWorkspaces: [],
+        customPrepSessions: [],
         interviewSimulations: [],
         codeSubmissions: [],
         hintEvents: [],
@@ -193,6 +196,7 @@ export async function hydrateDatabaseFromPostgres(baseSeed) {
     t.codeSubmissions = [];
     t.revisionSchedules = [];
     t.studyNotes = [];
+    t.customPrepSessions = [];
   };
   resetUserArrays(db);
   Object.values(db.userWorkspaces).forEach(resetUserArrays);
@@ -286,6 +290,21 @@ export async function hydrateDatabaseFromPostgres(baseSeed) {
 
   for (const n of notesRes.rows) {
     getTarget(n.user_id).studyNotes.push({ id: n.id, topicKey: n.topic_key, filename: n.filename, storageKey: n.storage_key, mimeType: n.mime_type, sizeBytes: n.size_bytes, extractedText: n.extracted_text, createdAt: n.created_at });
+  }
+
+  for (const cp of customPrepRes.rows) {
+    const sd = safeJson(cp.session_data, {});
+    getTarget(cp.user_id).customPrepSessions.push({
+      ...sd,
+      id: cp.id,
+      userId: cp.user_id,
+      companyName: cp.company_name,
+      jobRole: cp.job_role,
+      jobDescription: cp.job_description,
+      jdHash: cp.jd_hash,
+      createdAt: sd.createdAt || toIsoOrNull(cp.created_at),
+      updatedAt: sd.updatedAt || toIsoOrNull(cp.updated_at)
+    });
   }
 
   for (const [uid, snap] of snapByUser.entries()) {
@@ -490,6 +509,37 @@ export async function syncStateToPostgres(rawDb) {
         );
       }
       await client.query('DELETE FROM uploaded_notes WHERE user_id = $1 AND NOT (id = ANY($2::text[]))', [userId, noteIds]);
+
+      // Custom JD preparation sessions (upsert + delete removed)
+      const customPrepList = ws.customPrepSessions || [];
+      const customPrepIds = customPrepList.map((s) => String(s.id));
+      for (const cp of customPrepList) {
+        if (!cp?.id) continue;
+        await client.query(
+          `INSERT INTO custom_prep_sessions (id, user_id, company_name, job_role, job_description, jd_hash, session_data, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, COALESCE($8::timestamptz, NOW()), COALESCE($9::timestamptz, NOW()))
+           ON CONFLICT (id) DO UPDATE SET
+             company_name = EXCLUDED.company_name,
+             job_role = EXCLUDED.job_role,
+             job_description = EXCLUDED.job_description,
+             jd_hash = EXCLUDED.jd_hash,
+             session_data = EXCLUDED.session_data,
+             updated_at = NOW()
+           WHERE custom_prep_sessions.user_id = EXCLUDED.user_id`,
+          [
+            String(cp.id),
+            userId,
+            String(cp.companyName || ''),
+            String(cp.jobRole || ''),
+            String(cp.jobDescription || ''),
+            String(cp.jdHash || ''),
+            JSON.stringify(cp),
+            cp.createdAt || null,
+            cp.updatedAt || null
+          ]
+        );
+      }
+      await client.query('DELETE FROM custom_prep_sessions WHERE user_id = $1 AND NOT (id = ANY($2::text[]))', [userId, customPrepIds]);
 
       // Bookmarks (sync additions + removals)
       const bmIds = userId === 'usr_101'

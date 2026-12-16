@@ -54,6 +54,14 @@ import {
   startAppliedJobSimulation,
   submitJobSimulationAnswer
 } from '../services/appliedJobPrepService.js';
+import {
+  listCustomJdPrepSessions,
+  getCustomJdPrepSession,
+  createCustomJdPrepSession,
+  updateCustomJdPrepSession,
+  deleteCustomJdPrepSession,
+  startCustomJdSimulation
+} from '../services/customJdPrepService.js';
 
 function handleNotesMultipartUpload(fieldName) {
   return (req, res, next) => {
@@ -671,5 +679,86 @@ export function registerPrepRoutes(app, logActivity) {
     const mastery = computeTopicMastery(db, req.params.topicKey);
     saveDatabase(db);
     res.json({ mastery, states: MASTERY_STATES });
+  });
+
+  // =========================================================================
+  // CUSTOM JOB DESCRIPTION-BASED INTERVIEW PREPARATION
+  // =========================================================================
+
+  app.get('/api/prep/custom-jd', (req, res) => {
+    const db = loadDatabase();
+    const sessions = listCustomJdPrepSessions(db);
+    const simulations = (db.interviewSimulations || []).filter(s => s.mode === 'custom_jd').slice(0, 15);
+    res.json({ sessions, simulations });
+  });
+
+  app.post('/api/prep/custom-jd', (req, res) => {
+    try {
+      const db = loadDatabase();
+      const result = createCustomJdPrepSession(db, {
+        ...(req.body || {}),
+        sourceType: 'CUSTOM_JD',
+        applicationId: null
+      });
+      if (!result.deduplicated) {
+        logActivity && logActivity(db, 'Custom JD Prep', 'prep', `Generated prep workspace for ${result.session.companyName} — ${result.session.jobRole}`);
+      }
+      saveDatabase(db);
+      res.status(result.deduplicated ? 200 : 201).json(result);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/prep/custom-jd/:sessionId', (req, res) => {
+    const db = loadDatabase();
+    const session = getCustomJdPrepSession(db, req.params.sessionId);
+    if (!session) return res.status(404).json({ error: 'Custom JD preparation session not found.' });
+    res.json({ session });
+  });
+
+  app.patch('/api/prep/custom-jd/:sessionId', (req, res) => {
+    try {
+      const db = loadDatabase();
+      const session = updateCustomJdPrepSession(db, req.params.sessionId, req.body || {});
+      if (!session) return res.status(404).json({ error: 'Custom JD preparation session not found.' });
+      saveDatabase(db);
+      res.json({ session });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.delete('/api/prep/custom-jd/:sessionId', (req, res) => {
+    const db = loadDatabase();
+    const deleted = deleteCustomJdPrepSession(db, req.params.sessionId);
+    if (!deleted) return res.status(404).json({ error: 'Custom JD preparation session not found.' });
+    saveDatabase(db);
+    res.json({ deleted: true, sessionId: req.params.sessionId });
+  });
+
+  app.post('/api/prep/custom-jd/:sessionId/simulation/start', (req, res) => {
+    try {
+      const db = loadDatabase();
+      const data = startCustomJdSimulation(db, req.params.sessionId, req.body || {});
+      saveDatabase(db);
+      res.status(201).json(data);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/prep/custom-jd/simulation/:simId/answer', (req, res) => {
+    try {
+      const db = loadDatabase();
+      const data = submitJobSimulationAnswer(db, req.params.simId, req.body || {});
+      if (data.completed) {
+        logActivity && logActivity(db, 'Mock Interview', 'prep', `${data.simulation.company} custom JD simulation: ${data.simulation.overallScore}%`);
+      }
+      saveDatabase(db);
+      res.json(data);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
   });
 }
