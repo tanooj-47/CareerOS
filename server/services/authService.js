@@ -390,7 +390,13 @@ export async function createDemoSession() {
     };
     db.users.push(demoUser);
   }
-  if (!db.userWorkspaces.usr_demo) {
+  const demoWs = db.userWorkspaces.usr_demo;
+  const needsDemoSeed =
+    !demoWs ||
+    ((demoWs.originalResumes || []).length === 0 &&
+      (demoWs.applications || []).length === 0 &&
+      !demoWs.profile?.email);
+  if (needsDemoSeed) {
     db.userWorkspaces.usr_demo = createSyntheticDemoWorkspace();
   }
 

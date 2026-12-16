@@ -72,7 +72,11 @@ export default function App() {
       setIsSyncing(true);
       showToast('Syncing real-time vacancies from Greenhouse, Lever, and official portals...');
       const res = await fetch('/api/opportunities/sync', { method: 'POST' });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || `Source sync unavailable (${res.status})`);
+        return;
+      }
       const added = data.syncRun?.newAdded ?? data.newAdded ?? 0;
       const updated = data.syncRun?.updatedCount ?? 0;
       showToast(`Sync complete! Added ${added} new, updated ${updated} opportunities.`);
@@ -85,48 +89,56 @@ export default function App() {
     }
   };
 
-  // Initial Data Fetch
+  // Initial Data Fetch (staggered in small waves to avoid spiking free-tier backend memory)
   const refreshAllData = async () => {
     try {
-      const [
-        statsRes, jobsRes, internRes, compRes, recRes,
-        massRes, appRes, recsRes, profRes, dsaRes,
-        iqRes, rmRes, resumeRes, tplRes
-      ] = await Promise.all([
-        fetch('/api/stats').then(r => r.json()),
-        fetch('/api/jobs').then(r => r.json()),
-        fetch('/api/internships').then(r => r.json()),
-        fetch('/api/companies').then(r => r.json()),
-        fetch('/api/recruiters').then(r => r.json()),
-        fetch('/api/mass-hiring').then(r => r.json()),
-        fetch('/api/applications').then(r => r.json()),
-        fetch('/api/recommendations').then(r => r.json()),
-        fetch('/api/profile').then(r => r.json()),
-        fetch('/api/prep/dsa').then(r => r.json()),
-        fetch('/api/prep/interview').then(r => r.json()),
-        fetch('/api/roadmaps').then(r => r.json()),
-        fetch('/api/resume').then(r => r.json()),
-        fetch('/api/resume/templates').then(r => r.json())
+      const fetchJson = (url, fallback = {}) =>
+        fetch(url).then(r => (r.ok ? r.json() : fallback)).catch(() => fallback);
+
+      const [statsRes, profRes, appRes, recsRes, resumeRes] = await Promise.all([
+        fetchJson('/api/stats', null),
+        fetchJson('/api/profile', null),
+        fetchJson('/api/applications', {}),
+        fetchJson('/api/recommendations', null),
+        fetchJson('/api/resume', {})
       ]);
 
-      setStats(statsRes);
+      if (statsRes) setStats(statsRes);
+      if (profRes) setProfile(profRes);
+      setApplications(appRes.applications || []);
+      if (recsRes) setRecommendations(recsRes);
+      setResumes(resumeRes.originalResumes || resumeRes.resumes || []);
+      setTailoredResumes(resumeRes.tailoredResumes || []);
+      setSubmittedArchives(resumeRes.submittedResumeArchives || []);
+      setResumeRoleTaxonomy(resumeRes.roleTaxonomy || []);
+
+      const [jobsRes, internRes, compRes, recRes, massRes] = await Promise.all([
+        fetchJson('/api/jobs', {}),
+        fetchJson('/api/internships', {}),
+        fetchJson('/api/companies', {}),
+        fetchJson('/api/recruiters', {}),
+        fetchJson('/api/mass-hiring', {})
+      ]);
+
       setJobs(jobsRes.jobs || []);
       setInternships(internRes.internships || []);
       setCompanies(compRes.companies || []);
       setRecruiters(recRes.recruiters || []);
       setMassHiring(massRes.drives || []);
-      setApplications(appRes.applications || []);
-      setRecommendations(recsRes);
-      setProfile(profRes);
+
+      const [dsaRes, iqRes, rmRes, tplRes, remRes] = await Promise.all([
+        fetchJson('/api/prep/dsa', {}),
+        fetchJson('/api/prep/interview', {}),
+        fetchJson('/api/roadmaps', {}),
+        fetchJson('/api/resume/templates', []),
+        fetchJson('/api/reminders', {})
+      ]);
+
       setDsaQuestions(dsaRes.questions || []);
       setInterviewQuestions(iqRes.questions || []);
       setRoadmaps(rmRes.roadmaps || []);
-      setResumes(resumeRes.originalResumes || resumeRes.resumes || []);
-      setTailoredResumes(resumeRes.tailoredResumes || []);
-      setSubmittedArchives(resumeRes.submittedResumeArchives || []);
-      setResumeRoleTaxonomy(resumeRes.roleTaxonomy || []);
-      setTemplates(tplRes || []);
-      fetch('/api/reminders').then(r => r.json()).then(d => setReminders(d.reminders || [])).catch(() => {});
+      setTemplates(Array.isArray(tplRes) ? tplRes : []);
+      setReminders(remRes.reminders || []);
     } catch (err) {
       console.error('Error fetching data:', err);
     }

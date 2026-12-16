@@ -197,6 +197,10 @@ function ensureUserWorkspace(rawDb, userId) {
 
 function createScopedDatabaseView(rawDb, userId) {
   const ws = ensureUserWorkspace(rawDb, userId);
+  let cachedOppsRef = null;
+  let cachedBmKey = null;
+  let cachedProjectedOpps = null;
+
   return new Proxy(rawDb, {
     get(target, prop) {
       if (prop === SCOPED_RAW_SYMBOL) return target;
@@ -205,11 +209,20 @@ function createScopedDatabaseView(rawDb, userId) {
         return ws[prop];
       }
       if (prop === 'opportunities') {
-        const bmSet = new Set(Array.isArray(ws.bookmarkedIds) ? ws.bookmarkedIds : []);
-        return (target.opportunities || []).map((opp) => ({
-          ...opp,
-          bookmarked: bmSet.has(opp.id)
-        }));
+        const bmList = Array.isArray(ws.bookmarkedIds) ? ws.bookmarkedIds : [];
+        const bmKey = bmList.join(',');
+        const src = target.opportunities || [];
+        if (cachedOppsRef === src && cachedBmKey === bmKey && cachedProjectedOpps) {
+          return cachedProjectedOpps;
+        }
+        const bmSet = new Set(bmList);
+        cachedProjectedOpps = src.map((opp) => {
+          const isBm = bmSet.has(opp.id);
+          return Boolean(opp.bookmarked) === isBm ? opp : { ...opp, bookmarked: isBm };
+        });
+        cachedOppsRef = src;
+        cachedBmKey = bmKey;
+        return cachedProjectedOpps;
       }
       return target[prop];
     },

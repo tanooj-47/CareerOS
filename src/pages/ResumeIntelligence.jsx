@@ -738,12 +738,33 @@ export default function ResumeIntelligence({
                           >
                             <Eye className="w-3 h-3" /> Preview
                           </button>
-                          <a
-                            href={`/api/resume/originals/${orig.id}/download`}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const res = await fetch(`/api/resume/originals/${orig.id}/download`);
+                                if (!res.ok) {
+                                  const err = await res.json().catch(() => ({}));
+                                  showToast?.(err.error || 'Original file unavailable in storage');
+                                  return;
+                                }
+                                const blob = await res.blob();
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = orig.filename || 'resume.pdf';
+                                document.body.appendChild(a);
+                                a.click();
+                                a.remove();
+                                URL.revokeObjectURL(url);
+                              } catch {
+                                showToast?.('Failed to download original resume');
+                              }
+                            }}
                             className="px-2.5 py-1 rounded bg-[#161a26] hover:bg-[#1e2436] border border-[#23293a] text-[11px] text-gray-200 flex items-center gap-1"
                           >
                             <Download className="w-3 h-3" /> Download
-                          </a>
+                          </button>
                           <button
                             onClick={() => { setWizardSourceId(orig.id); setActiveSubTab('tailoring'); }}
                             className="px-2.5 py-1 rounded bg-brand-emerald/15 hover:bg-brand-emerald/25 border border-brand-emerald/30 text-[11px] text-brand-emerald font-semibold"
