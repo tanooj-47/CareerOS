@@ -58,12 +58,19 @@ export function validateUploadFile({ buffer, mimeType, filename, maxBytes = MAX_
   };
 }
 
+export function isCloudStorageConfigured() {
+  return (
+    (process.env.ORBIT_STORAGE_PROVIDER || 'local').toLowerCase() === 's3' &&
+    Boolean(process.env.S3_BUCKET && process.env.S3_ENDPOINT && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY)
+  );
+}
+
 export function buildScopedStorageKey({ userId, category, filename }) {
   const safeUser = String(userId || 'usr_101').replace(/[^a-zA-Z0-9_-]/g, '');
   const safeCat = String(category || 'documents').replace(/[^a-zA-Z0-9_-]/g, '');
-  const safeName = sanitizeFilename(filename);
-  const unique = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-  return `${safeUser}/${safeCat}/${unique}-${safeName}`;
+  const ext = path.extname(String(filename || '')).toLowerCase().replace(/[^a-z0-9.]/g, '') || '.bin';
+  const unique = `${Date.now()}-${crypto.randomUUID().slice(0, 12)}`;
+  return `${safeUser}/${safeCat}/${unique}${ext}`;
 }
 
 export function verifyStorageOwnership(storageKey, userId) {
@@ -114,6 +121,18 @@ class LocalStorageProvider {
     const target = this._resolve(storageKey);
     if (fs.existsSync(target)) fs.unlinkSync(target);
     return true;
+  }
+
+  async exists(storageKey) {
+    const target = this._resolve(storageKey);
+    return fs.existsSync(target);
+  }
+
+  async getMetadata(storageKey) {
+    const target = this._resolve(storageKey);
+    if (!fs.existsSync(target)) return null;
+    const st = fs.statSync(target);
+    return { exists: true, sizeBytes: st.size, provider: 'local', updatedAt: st.mtime.toISOString() };
   }
 }
 
@@ -209,6 +228,26 @@ class S3StorageProvider {
       throw new Error(`S3 deleteObject failed (${res.status})`);
     }
     return true;
+  }
+
+  async exists(storageKey) {
+    const meta = await this.getMetadata(storageKey);
+    return Boolean(meta?.exists);
+  }
+
+  async getMetadata(storageKey) {
+    const { url, headers } = this._signRequest({ method: 'HEAD', storageKey });
+    const res = await fetch(url, { method: 'HEAD', headers });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      throw new Error(`S3 headObject failed (${res.status})`);
+    }
+    return {
+      exists: true,
+      sizeBytes: Number(res.headers.get('content-length') || 0),
+      contentType: res.headers.get('content-type') || 'application/octet-stream',
+      provider: 's3'
+    };
   }
 }
 

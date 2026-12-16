@@ -199,7 +199,7 @@ export function filterAndSortOpportunities(items = [], filters = {}) {
   return items
     .filter(item => {
       if (searchVariants.length > 0) {
-        const haystack = `${item.title || ''} ${item.company || ''} ${item.location || ''} ${(item.skills || []).join(' ')} ${item.description || ''}`.toLowerCase();
+        const haystack = item._searchHaystack || `${item.title || ''} ${item.company || ''} ${item.location || ''} ${(item.skills || []).join(' ')} ${item.descriptionSnippet || item.description || ''}`.toLowerCase();
         const hit = searchVariants.some(v => haystack.includes(v));
         if (!hit) return false;
       }

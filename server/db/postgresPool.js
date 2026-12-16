@@ -36,6 +36,9 @@ export async function initPgPool() {
   const requiresSsl = connStr.includes('sslmode=require') || process.env.NODE_ENV === 'production';
   const fallbackIp = await resolveHostnameWithFallback(u.hostname).catch(() => null);
 
+  const statementTimeoutMs = Number(process.env.ORBIT_PG_STATEMENT_TIMEOUT_MS || 20000);
+  const poolMax = Number(process.env.ORBIT_PG_POOL_MAX || 5);
+
   const poolConfig = fallbackIp
     ? {
         host: fallbackIp,
@@ -43,16 +46,20 @@ export async function initPgPool() {
         user: decodeURIComponent(u.username),
         password: decodeURIComponent(u.password),
         database: u.pathname.replace(/^\//, ''),
-        max: Number(process.env.ORBIT_PG_POOL_MAX || 10),
+        max: poolMax,
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 15000,
+        statement_timeout: statementTimeoutMs,
+        query_timeout: statementTimeoutMs,
         ssl: requiresSsl ? { servername: u.hostname, rejectUnauthorized: false } : undefined
       }
     : {
         connectionString: connStr,
-        max: Number(process.env.ORBIT_PG_POOL_MAX || 10),
+        max: poolMax,
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 15000,
+        statement_timeout: statementTimeoutMs,
+        query_timeout: statementTimeoutMs,
         ssl: requiresSsl ? { rejectUnauthorized: false } : undefined
       };
 

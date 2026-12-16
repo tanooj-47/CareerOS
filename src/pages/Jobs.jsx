@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Briefcase, Search, LayoutGrid, List, ShieldCheck, HelpCircle, XCircle,
   RefreshCw, Bookmark, ExternalLink, RotateCcw, SlidersHorizontal
@@ -49,6 +49,26 @@ export default function Jobs({
   const [sortBy, setSortBy] = useState('recommended_priority');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [visibleCount, setVisibleCount] = useState(48);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [debouncedLocation, setDebouncedLocation] = useState('');
+  const [debouncedSkills, setDebouncedSkills] = useState('');
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setDebouncedLocation(locationFilter);
+      setDebouncedSkills(skillsFilter);
+      setVisibleCount(48);
+    }, 180);
+    return () => clearTimeout(t);
+  }, [searchTerm, locationFilter, skillsFilter]);
+
+  const indexedJobs = useMemo(() => {
+    return jobs.map(j => ({
+      ...j,
+      _searchHaystack: `${j.title || ''} ${j.company || ''} ${j.location || ''} ${(j.skills || []).join(' ')} ${j.descriptionSnippet || j.description || ''}`.toLowerCase()
+    }));
+  }, [jobs]);
 
   const companies = useMemo(() => {
     const uniq = Array.from(new Set(jobs.map(j => j.company).filter(Boolean))).sort((a, b) => a.localeCompare(b));
@@ -61,15 +81,15 @@ export default function Jobs({
   }, [jobs]);
 
   const filteredJobs = useMemo(() => {
-    return filterAndSortOpportunities(jobs, {
-      searchTerm,
-      skillsFilter,
+    return filterAndSortOpportunities(indexedJobs, {
+      searchTerm: debouncedSearch,
+      skillsFilter: debouncedSkills,
       employmentTypeFilter,
       roleFilter,
       companyFilter,
       companySizeFilter,
       quickSection,
-      locationFilter,
+      locationFilter: debouncedLocation,
       workModeFilter,
       seniorityFilter,
       eligibilityFilter,
@@ -83,7 +103,7 @@ export default function Jobs({
       sortBy
     });
   }, [
-    jobs, searchTerm, skillsFilter, employmentTypeFilter, roleFilter, companyFilter, companySizeFilter, quickSection, locationFilter, workModeFilter,
+    indexedJobs, debouncedSearch, debouncedSkills, employmentTypeFilter, roleFilter, companyFilter, companySizeFilter, quickSection, debouncedLocation, workModeFilter,
     seniorityFilter, eligibilityFilter, minCompatibility, dateFilter, batchFilter,
     verificationFilter, sourceFilter, hideIneligible, savedOnly, sortBy
   ]);

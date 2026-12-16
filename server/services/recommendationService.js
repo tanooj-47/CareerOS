@@ -532,7 +532,36 @@ export function decorateOpportunityWithEvaluation(opp, profile) {
   return decorated;
 }
 
+const recommendationCache = new Map();
+const MAX_REC_CACHE_ENTRIES = 12;
+
+function buildProfileCacheKey(profile) {
+  if (!profile) return 'anon';
+  return JSON.stringify({
+    id: profile.id || '',
+    batch: profile.graduationBatch || profile.graduationYear || '',
+    exp: profile.experienceYears ?? '',
+    skills: profile.skills || [],
+    roles: profile.preferredRoles || profile.targetRoles || [],
+    locs: profile.preferredLocations || [],
+    modes: profile.preferredWorkModes || [],
+    companies: profile.targetCompanies || []
+  });
+}
+
 export function computeRecommendations(profile, opportunities) {
+  const dayBucket = new Date().toISOString().slice(0, 13); // hourly bucket for deadline/recency freshness
+  const profKey = buildProfileCacheKey(profile);
+  const cached = recommendationCache.get(profKey);
+  if (
+    cached &&
+    cached.oppsRef === opportunities &&
+    cached.oppsLen === opportunities.length &&
+    cached.dayBucket === dayBucket
+  ) {
+    return cached.result;
+  }
+
   const scoredOpportunities = opportunities.map(opp => decorateOpportunityWithEvaluation(opp, profile));
 
   // Default priority ranking: Verified -> Eligible -> Compatibility -> Recency -> Deadline
@@ -548,10 +577,23 @@ export function computeRecommendations(profile, opportunities) {
   const jobs = actionable.filter(o => o.opportunityType === 'job');
   const internships = actionable.filter(o => o.opportunityType === 'internship');
 
-  return {
+  const result = {
     topMatches: (eligibleTop.length > 0 ? eligibleTop : actionable).slice(0, 6),
     recommendedJobs: jobs.slice(0, 6),
     recommendedInternships: internships.slice(0, 6),
     allScored: scoredOpportunities
   };
+
+  if (recommendationCache.size >= MAX_REC_CACHE_ENTRIES) {
+    const firstKey = recommendationCache.keys().next().value;
+    recommendationCache.delete(firstKey);
+  }
+  recommendationCache.set(profKey, {
+    oppsRef: opportunities,
+    oppsLen: opportunities.length,
+    dayBucket,
+    result
+  });
+
+  return result;
 }

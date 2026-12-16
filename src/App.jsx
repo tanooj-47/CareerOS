@@ -92,15 +92,27 @@ export default function App() {
   // Initial Data Fetch (staggered in small waves to avoid spiking free-tier backend memory)
   const refreshAllData = async () => {
     try {
-      const fetchJson = (url, fallback = {}) =>
-        fetch(url).then(r => (r.ok ? r.json() : fallback)).catch(() => fallback);
+      const fetchJson = async (url, fallback = {}) => {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const r = await fetch(url);
+            if (r.ok) return await r.json();
+            if (r.status < 500 || attempt === 1) return fallback;
+          } catch {
+            if (attempt === 1) return fallback;
+          }
+          await new Promise(res => setTimeout(res, 700));
+        }
+        return fallback;
+      };
 
-      const [statsRes, profRes, appRes, recsRes, resumeRes] = await Promise.all([
+      const [statsRes, profRes, appRes, recsRes, resumeRes, remRes] = await Promise.all([
         fetchJson('/api/stats', null),
         fetchJson('/api/profile', null),
         fetchJson('/api/applications', {}),
         fetchJson('/api/recommendations', null),
-        fetchJson('/api/resume', {})
+        fetchJson('/api/resume', {}),
+        fetchJson('/api/reminders', {})
       ]);
 
       if (statsRes) setStats(statsRes);
@@ -111,10 +123,11 @@ export default function App() {
       setTailoredResumes(resumeRes.tailoredResumes || []);
       setSubmittedArchives(resumeRes.submittedResumeArchives || []);
       setResumeRoleTaxonomy(resumeRes.roleTaxonomy || []);
+      setReminders(remRes.reminders || []);
 
       const [jobsRes, internRes, compRes, recRes, massRes] = await Promise.all([
-        fetchJson('/api/jobs', {}),
-        fetchJson('/api/internships', {}),
+        fetchJson('/api/jobs?compact=1', {}),
+        fetchJson('/api/internships?compact=1', {}),
         fetchJson('/api/companies', {}),
         fetchJson('/api/recruiters', {}),
         fetchJson('/api/mass-hiring', {})
@@ -126,19 +139,17 @@ export default function App() {
       setRecruiters(recRes.recruiters || []);
       setMassHiring(massRes.drives || []);
 
-      const [dsaRes, iqRes, rmRes, tplRes, remRes] = await Promise.all([
+      const [dsaRes, iqRes, rmRes, tplRes] = await Promise.all([
         fetchJson('/api/prep/dsa', {}),
         fetchJson('/api/prep/interview', {}),
         fetchJson('/api/roadmaps', {}),
-        fetchJson('/api/resume/templates', []),
-        fetchJson('/api/reminders', {})
+        fetchJson('/api/resume/templates', [])
       ]);
 
       setDsaQuestions(dsaRes.questions || []);
       setInterviewQuestions(iqRes.questions || []);
       setRoadmaps(rmRes.roadmaps || []);
       setTemplates(Array.isArray(tplRes) ? tplRes : []);
-      setReminders(remRes.reminders || []);
     } catch (err) {
       console.error('Error fetching data:', err);
     }
@@ -611,6 +622,19 @@ export default function App() {
     setDrawerItem(item);
     setDrawerType(type);
     setIsDrawerOpen(true);
+    if (item?.id && item.hasFullDescription && !item.description) {
+      const endpoint = (type === 'internship' || item.opportunityType === 'internship')
+        ? `/api/internships/${item.id}`
+        : `/api/jobs/${item.id}`;
+      fetch(endpoint)
+        .then(r => (r.ok ? r.json() : null))
+        .then(full => {
+          if (full && full.id === item.id) {
+            setDrawerItem(prev => (prev && prev.id === full.id ? { ...prev, ...full } : prev));
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   // Nav title mapping

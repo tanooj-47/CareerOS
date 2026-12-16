@@ -35,6 +35,7 @@ import { registerPrepRoutes } from './routes/prepRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import { attachAuthContext, requireAuth, requireCsrf } from './middleware/authMiddleware.js';
 import { isPostgresConfigured } from './db/postgresPool.js';
+import { isCloudStorageConfigured } from './services/storageService.js';
 import { analyzeGitHubProfile } from './services/githubService.js';
 import {
   computeRecommendations,
@@ -107,6 +108,28 @@ app.use('/api', (req, res, next) => {
   return next();
 });
 
+// Lightweight in-flight request concurrency guard for free-tier memory protection
+let inFlightApiRequests = 0;
+app.use('/api', (req, res, next) => {
+  if (process.env.NODE_ENV === 'test' || req.path === '/health') return next();
+  const maxConcurrent = Number(process.env.ORBIT_MAX_CONCURRENT_REQUESTS || 24);
+  if (inFlightApiRequests >= maxConcurrent) {
+    res.setHeader('Retry-After', '2');
+    return res.status(503).json({ error: 'Server busy. Please retry shortly.' });
+  }
+  inFlightApiRequests += 1;
+  let decremented = false;
+  const done = () => {
+    if (!decremented) {
+      decremented = true;
+      inFlightApiRequests = Math.max(0, inFlightApiRequests - 1);
+    }
+  };
+  res.on('finish', done);
+  res.on('close', done);
+  return next();
+});
+
 app.use(express.json({ limit: '5mb' }));
 app.use('/api', attachAuthContext);
 app.use('/api/auth', authRoutes);
@@ -157,6 +180,10 @@ app.get('/api/health', async (req, res) => {
     environment: process.env.NODE_ENV || 'development',
     persistenceMode: isPostgresConfigured() ? 'postgres+json-sync' : 'json-file',
     database: dbHealth,
+    storage: {
+      provider: isCloudStorageConfigured() ? 's3' : 'local',
+      persistentCloudConfigured: isCloudStorageConfigured()
+    },
     customDbPathConfigured: Boolean(process.env.ORBIT_DB_FILE),
     customUploadsDirConfigured: Boolean(process.env.ORBIT_UPLOADS_DIR),
     schedulerRunning: syncScheduler.running,
@@ -790,14 +817,25 @@ app.post('/api/opportunities/:id/verify', async (req, res) => {
 // -------------------------------------------------------------
 // 4. BACKWARD COMPATIBLE JOBS & INTERNSHIPS APIS
 // -------------------------------------------------------------
+function toCompactOpportunity(opp) {
+  if (!opp) return opp;
+  const { description, raw_data, ...rest } = opp;
+  return {
+    ...rest,
+    descriptionSnippet: description ? String(description).slice(0, 260) : '',
+    hasFullDescription: Boolean(description)
+  };
+}
+
 app.get('/api/jobs', (req, res) => {
   const db = loadDatabase();
   const jobOpps = (db.opportunities || []).filter(o => o.opportunityType === 'job');
   const results = queryAndRankOpportunities(jobOpps, req.query, db.profile);
+  const payload = req.query.compact === '1' ? results.map(toCompactOpportunity) : results;
 
   res.json({
-    total: results.length,
-    jobs: results
+    total: payload.length,
+    jobs: payload
   });
 });
 
@@ -876,10 +914,11 @@ app.get('/api/internships', (req, res) => {
   const db = loadDatabase();
   const internOpps = (db.opportunities || []).filter(o => o.opportunityType === 'internship');
   const results = queryAndRankOpportunities(internOpps, req.query, db.profile);
+  const payload = req.query.compact === '1' ? results.map(toCompactOpportunity) : results;
 
   res.json({
-    total: results.length,
-    internships: results
+    total: payload.length,
+    internships: payload
   });
 });
 

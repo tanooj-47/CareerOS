@@ -15,7 +15,7 @@ import {
   getVerifiedApplicationTarget
 } from '../utils/opportunityHelpers.js';
 
-export default function OpportunityCard({
+const OpportunityCard = React.memo(function OpportunityCard({
   item,
   type = 'job',
   onOpenItem,
@@ -246,4 +246,6 @@ export default function OpportunityCard({
       </div>
     </div>
   );
-}
+});
+
+export default OpportunityCard;

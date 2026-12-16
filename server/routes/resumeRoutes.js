@@ -567,12 +567,21 @@ export function registerResumeRoutes(app, logActivity) {
   });
 
   // Only explicit user-requested deletion removes an OriginalResume; submitted archives & applications stay preserved
-  app.delete('/api/resume/originals/:id', (req, res) => {
+  app.delete('/api/resume/originals/:id', async (req, res) => {
     const db = loadDatabase();
     const idx = (db.originalResumes || []).findIndex(r => r.id === req.params.id);
     if (idx === -1) return res.status(404).json({ error: 'Original resume not found' });
 
-    const removed = db.originalResumes.splice(idx, 1)[0];
+    const removed = db.originalResumes[idx];
+    if (removed.storageKey && verifyStorageOwnership(removed.storageKey, req.user?.id || 'usr_101')) {
+      try {
+        await getStorageProvider().deleteObject(removed.storageKey);
+      } catch (err) {
+        return res.status(502).json({ error: `Failed to delete file from object storage: ${err.message}` });
+      }
+    }
+
+    db.originalResumes.splice(idx, 1);
     if (removed.isDefault && db.originalResumes.length > 0) {
       db.originalResumes[0].isDefault = true;
       db.originalResumes[0].isPrimary = true;
