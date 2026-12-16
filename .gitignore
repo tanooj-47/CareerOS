@@ -13,6 +13,7 @@ dist/
 data/database.json
 data/database.json.*
 data/test_database.json*
+data/test_*.json*
 server/uploads/
 server/uploads_test/
 backups/
