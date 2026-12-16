@@ -21,6 +21,19 @@ const WORKSPACE_TABS = [
 const MIN_JD_LEN = 40;
 const MAX_JD_LEN = 25000;
 
+async function safeReadJson(res) {
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('application/json')) {
+    return res.json();
+  }
+  const text = await res.text().catch(() => '');
+  return {
+    error: res.status === 404
+      ? 'Custom JD Prep API endpoint not found on backend (HTTP 404). Please ensure the backend service is deployed with the latest commit.'
+      : `Unexpected server response (HTTP ${res.status}). ${text ? '' : 'Please retry shortly.'}`
+  };
+}
+
 export default function CustomJdPrepPanel({ showToast, onRefreshAnalytics, onNavigateSection }) {
   const [sessions, setSessions] = useState([]);
   const [simulations, setSimulations] = useState([]);
@@ -66,7 +79,7 @@ export default function CustomJdPrepPanel({ showToast, onRefreshAnalytics, onNav
     setLoadingList(true);
     try {
       const res = await fetch('/api/prep/custom-jd');
-      const data = await res.json();
+      const data = await safeReadJson(res);
       if (res.ok) {
         const list = data.sessions || [];
         setSessions(list);
@@ -148,7 +161,7 @@ export default function CustomJdPrepPanel({ showToast, onRefreshAnalytics, onNav
           roadmapDurationDays
         })
       });
-      const data = await res.json();
+      const data = await safeReadJson(res);
       if (!res.ok) {
         setFormError(data.error || 'Failed to generate interview preparation.');
         return;
@@ -185,7 +198,7 @@ export default function CustomJdPrepPanel({ showToast, onRefreshAnalytics, onNav
     try {
       const res = await fetch(`/api/prep/custom-jd/${sessionId}`, { method: 'DELETE' });
       if (!res.ok) {
-        const d = await res.json();
+        const d = await safeReadJson(res);
         showToast && showToast(d.error || 'Failed to delete session');
         return;
       }
@@ -213,7 +226,7 @@ export default function CustomJdPrepPanel({ showToast, onRefreshAnalytics, onNav
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
+    const data = await safeReadJson(res);
     if (res.ok && data.session) {
       setActiveSession(data.session);
       setSessions(prev => prev.map(s => s.id === data.session.id ? data.session : s));
@@ -241,7 +254,7 @@ export default function CustomJdPrepPanel({ showToast, onRefreshAnalytics, onNav
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ round: simRound, preferredLanguage: activeSession.preferredLanguage || 'C++' })
       });
-      const data = await res.json();
+      const data = await safeReadJson(res);
       if (res.ok) {
         setActiveSim(data.simulation);
         setSimCurrentQ(data.currentQuestion);
@@ -266,7 +279,7 @@ export default function CustomJdPrepPanel({ showToast, onRefreshAnalytics, onNav
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answer: simAnswer, followUpAnswer: simFollowUp || null, timezoneOffsetMinutes: tzOffset })
       });
-      const data = await res.json();
+      const data = await safeReadJson(res);
       if (res.ok) {
         setActiveSim(data.simulation);
         setSimCurrentQ(data.nextQuestion);
